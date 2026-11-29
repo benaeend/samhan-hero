@@ -3808,7 +3808,7 @@ async def main():
   for (const k of CS){ let sp = null; try { sp = G.castSprite(k, 0, 'right'); } catch (e){ out.cast[k] = e.message; continue; } out.cast[k] = sp && sp.sp ? sp.sp.width + 'x' + sp.sp.height : null; if (sp && sp.sp) cu.add(sp.sp.toDataURL()); }
   out.castDistinct = cu.size; out.castWalk = CS.every(k => { const a = G.castSprite(k, 1, 'right').sp.toDataURL(), b = G.castSprite(k, 2, 'right').sp.toDataURL(); return a.length > 500 && b.length > 500; });
   out.of = ['makoe_band', 'makoe_open', 'makoe_axe', 'makoe_band_axe', 'makoe_open_axe'].map(k => G.CAST[k].of);
-  // ⑤ 새 말한 사람 표: 모두 그릴 수 있는 인물에 이어지고, 몬스터 그림이 아직 없는 것은 알려진 둘(손님·무주)뿐이다
+  // ⑤ 새 말한 사람 표: 모두 그릴 수 있는 인물에 이어지고, 몬스터 그림도 모두 있다(손님·무주는 6부 그림 ②에서 그려 넣음)
   const NAMES = ['늙은이', '우막쇠', '솔방울', '그림자', '그림자 속 목소리', '업동', '백초 할미', '복남', '윤 현감', '강설매', '덕돌', '고갯마루 객귀 대장', '마른 자취', '손님', '성 안의 목소리', '성문 밖의 목소리', '녹슨 창잡이', '옛 동무의 넋', '불가사리', '창귀', '무주'];
   out.who = {}; out.whoNoArt = [];
   for (const n of NAMES){ const v = G.WHO[n]; out.who[n] = v || null; if (!v) continue; if (v.startsWith('m:')){ if (!G.MOB_HD[v.split(':')[1]]) out.whoNoArt.push(v.split(':')[1]); } else if (!G.CAST[v] && !G.GUARD[v.replace(/^g:/, '')]) out.whoNoArt.push('?' + v); }
@@ -3823,8 +3823,8 @@ async def main():
               f"6부 새 연출 배경 열(+여단 햇빛판)이 모두 그려지고(단색 바탕이 아님·색 40가지 넘음) 서로 다른 그림이며, 없는 배경은 단색 바탕 그대로 {p6['bgs']} {p6['bgDistinct']}")
         check(all(v for v in p6['cast'].values()) and p6['castDistinct'] == 13 and p6['castWalk'] and p6['of'] == ['makoe'] * 5,
               f"6부 새 인물 여덟(+우막쇠 변형 다섯)이 모두 그려지고 서로 다른 그림이며 걷는 그림도 있다 {p6['cast']} {p6['castDistinct']} {p6['of']}")
-        check(all(p6['who'].values()) and all(p6['whoSame']) and sorted(p6['whoNoArt']) == ['muju', 'sonnim'],
-              f"6부 말한 사람 표 21개가 모두 인물에 이어지고, 몬스터 그림이 아직 없는 것은 알려진 둘(손님·무주)뿐이다 {p6['whoNoArt']} {[k for k, v in p6['who'].items() if not v]}")
+        check(all(p6['who'].values()) and all(p6['whoSame']) and p6['whoNoArt'] == [],
+              f"6부 말한 사람 표 21개가 모두 인물·몬스터 그림에 이어진다(손님·무주도 6부 그림 ②로 그려짐) {p6['whoNoArt']} {[k for k, v in p6['who'].items() if not v]}")
         await ctxW.close()
 
         # 9-19) 물의 신화 8단계: 새 직업으로 처음부터 — 캐릭터 만들기 창(여섯 직업)에서 궁사·창객을 골라 만들고 마을 어귀에서 사냥한다. 만든 계정은 그 직업을 연 것으로 친다

@@ -21,7 +21,7 @@ from playwright.async_api import async_playwright  # noqa: E402
 
 ROOT = tg.ROOT
 DEFAULT_DIR = Path('/home/claude/report/6부_글')
-NEXT_STEP_ART = ['sonnim', 'beom', 'muju']   # 몬스터 그림이 아직 없다(다음 걸음에서 MOB_HD에 추가)
+NEXT_STEP_ART = []   # 몬스터 그림이 아직 없는 것의 목록 — 손님 sonnim·눈벌 늙은 범 beom·무주 muju는 6부 그림 ②에서 MOB_HD에 그려 넣어 비었다
 LINE_CLS = ['gwon', '!gwon', 'ju', 'bal']    # 직업 표시 중 직업 이름이 아닌 것
 CLASSES_FALLBACK = ['musa', 'jagaek', 'sulsa', 'doin', 'gungsa', 'changgaek', 'gwon']
 
