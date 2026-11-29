@@ -11059,7 +11059,7 @@ function drawFaceExpr(g, hx, hy, face, SK, masked, fem){
 
 /* ===== 연출 인물 소품(권사 이야기 인물 7명): col.prop = 공백으로 나눈 이름들, col.pc = 소품 색, col.headless = 머리 없는 거인(가슴에 얼굴), col.thick = 굵은 다리.
    phase 'pre' = 몸 뒤(스카프 자락·해 뒤광·넋불), 'post' = 몸 앞(깃털·긴 수염·돌구슬·금줄·도끼·방패·지팡이). 앞모습만 그린다. 그림 파일 없이 둥근 도형 ===== */
-function castProp(g, col, view, phase, by, sway){
+function castProp(g, col, view, phase, by, sway, look){   // look: 피부 색을 알려고 받음(손·맨발·팔뚝을 그리는 소품용)
   if (view === 'back') return;
   const PR = (col.prop || '').split(' ').filter(Boolean), has = k => PR.includes(k);
   if (!PR.length && !col.headless) return;
@@ -11067,7 +11067,7 @@ function castProp(g, col, view, phase, by, sway){
   const Pl = (pts, cl) => { g.fillStyle = cl; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); };
   const RR = (x, y, w, h, r, cl) => { g.fillStyle = cl; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const LN = (x1, y1, x2, y2, w, cl, cap = 'round') => { g.strokeStyle = cl; g.lineWidth = w; g.lineCap = cap; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
-  const hx = 32, hy = 24 + by, pc = col.pc || '';
+  const hx = 32, hy = 24 + by, pc = col.pc || '', SK = look && SKINS[look.skin] || SKINS[0], SKD = darken(SK, 0.16), HRC = look && look.hair || '#241c26';
   if (phase === 'pre'){
     if (has('scarf')){   // 바람발: 뒤로 길게 날리는 푸른 목도리 자락
       const c = pc || '#9ad8f0';
@@ -11084,6 +11084,11 @@ function castProp(g, col, view, phase, by, sway){
       for (const [x, y, r] of [[10, 22, 3.4], [55, 17, 3], [54, 47, 2.6], [8, 46, 2.2]]){
         E(x, y + 2 + f, r, r, c); Pl([[x - r, y + 1.6 + f], [x + 0.4, y - r * 2.2 + f], [x + r, y + 1.6 + f]], c); E(x, y + 2.4 + f, r * 0.5, r * 0.5, mix(c, '#ffffff', 0.65));
       }
+    }
+    if (has('herbpack')){   // 백초 할미: 등에 진 약 보따리 — 몸 뒤쪽(왼쪽)으로 불룩하게, 위에 매듭
+      E(19, 39 + by, 11.6, 11.4, '#8a7650'); E(18.4, 38 + by, 10, 9.6, '#a08a62'); E(15.4, 34.4 + by, 5.4, 4.4, '#bba57a');
+      for (const [x1, y1, x2, y2] of [[10.6, 36, 24, 33], [11.6, 43, 25, 41]]) LN(x1, y1 + by, x2, y2 + by, 0.8, '#7a6644');
+      Pl([[13.4, 28.4 + by], [17.6, 29.4 + by], [16.8, 33 + by], [13, 32.6 + by]], '#8a7650'); Pl([[13.6, 28.6 + by], [10.4, 24.6 + by], [14.6, 26.6 + by]], '#8a7650'); Pl([[16, 29 + by], [19.6, 25.4 + by], [18.6, 29.6 + by]], '#8a7650');
     }
     return;
   }
@@ -11136,6 +11141,152 @@ function castProp(g, col, view, phase, by, sway){
       for (let i = 0; i < 5; i++){ const a = i * 1.257; E(x + Math.cos(a) * 2.1, y + Math.sin(a) * 2.1, 1.7, 1.7, '#ff9ac0'); } E(x, y, 1.1, 1.1, '#ffe08a'); }
     E(38, 22 + by, 2.2, 1.3, '#5aa860', -0.5); E(53.6, 19 + by, 2.2, 1.3, '#5aa860', 0.5);
   }
+  {   // ── 6부 이야기 인물 소품(우막쇠·업동·백초 할미·복남·윤 현감·강설매·덕돌): 모두 앞모습 전용. 몸 → 머리 → 손 → 발 → 그림자 순서로 그린다
+    const O = col.outfit || '#8a7a60', OD = darken(O, 0.24), OL = mix(O, '#ffffff', 0.18);
+    const ar = (x, y, r, a0, a1, w, cl) => { g.strokeStyle = cl; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); };
+    const lf = sway === 1 ? -2 : sway === -1 ? 1 : 0, rf = sway === -1 ? -2 : sway === 1 ? 1 : 0;   // 걸을 때 발 높이(drawChibi와 같은 값)
+    // 몸
+    if (has('oldman')){   // 우막쇠: 예순 넘은 늙은 무인 — 넓은 어깨, 걷어 올린 소매 아래 굵은 팔뚝, 기운 자국과 해진 옷단, 짚신
+      E(21.2, 39 + by, 5.4, 3.4, O); E(42.8, 39 + by, 5.4, 3.4, OD);
+      Pl([[26.6, 39.8 + by], [31.4, 39.4 + by], [31, 43.6 + by], [26.4, 43.8 + by]], mix(O, '#6a5a46', 0.45)); LN(26.8, 41.6 + by, 31, 41.4 + by, 0.5, '#efe8d4');
+      for (const x of [22, 28, 35.6, 41]) Pl([[x, 51.6], [x + 2.6, 51.6], [x + 1.2, 55.4]], OD);
+      for (const [cx, d] of [[22.3, 1], [42, 0]]){ RR(cx - 2.2, 43.6 + by, 4.4, 5.2, 1.7, d ? SKD : SK); RR(cx - 3.2, 41.8 + by, 6.4, 2.6, 1.2, d ? OD : OL); }
+      for (const [x, y, c1] of [[28.6, 58.6 + lf * 0.4, '#cdb070'], [35.6, 58.6 + rf * 0.4, '#b89a5c']]){ E(x, y, 4.2, 2.4, c1); LN(x - 3, y - 0.6, x + 3, y - 0.6, 0.6, '#8a6a3a'); LN(x - 2, y + 0.9, x + 2.4, y + 0.9, 0.5, '#8a6a3a'); }
+      LN(26.6, 56.4 + lf * 0.4, 30.6, 57 + lf * 0.4, 0.8, '#8a6a3a'); LN(33.6, 56.4 + rf * 0.4, 37.6, 57 + rf * 0.4, 0.8, '#8a6a3a');
+    }
+    if (has('cheollik')){   // 강설매: 낡은 철릭(치마 주름) + 가죽 띠·토시·어깨 가죽 덧대
+      for (let i = 0; i < 9; i++){ const x = 20.6 + i * 2.9; LN(x, 48, x + (x - 32) * 0.3, 55, 0.6, OD); }
+      E(23, 38.4 + by, 4.6, 2.8, '#4a3a2e'); E(41, 38.4 + by, 4.6, 2.8, '#4a3a2e'); E(22, 37.6 + by, 2, 1, '#6a5646'); E(40, 37.6 + by, 2, 1, '#6a5646');
+      RR(24.6, 44.2 + by, 14.8, 3.2, 1.2, '#3a2a22'); RR(30.4, 44 + by, 3.4, 3.6, 0.8, '#c8a850'); RR(31.2, 44.8 + by, 1.8, 1.8, 0.4, '#3a2a22');
+      RR(39.8, 43 + by, 4.4, 2.4, 0.9, '#3a2a22'); RR(19.8, 43 + by, 4.4, 2.4, 0.9, '#2e221c');
+      Pl([[26, 49], [29, 49], [28.4, 52.6], [25.6, 52.4]], mix(O, '#8a7a5a', 0.45));
+    }
+    if (has('quilted')){   // 덕돌: 누빈 솜 군복 — 마름모 누비 줄 + 허리끈. 누비 줄은 몸통 안에서만(clip) 그려 어깨 밖으로 삐져나가지 않게 한다
+      g.save(); g.beginPath(); g.rect(23, 39 + by, 18, 13.6 - by); g.clip();
+      for (let i = -3; i <= 4; i++){ LN(23.4 + i * 4.4, 38 + by, 23.4 + i * 4.4 + 9, 52, 0.55, mix(O, '#d8d0bc', 0.4)); LN(41 + i * 4.4, 38 + by, 41 + i * 4.4 - 9, 52, 0.55, mix(O, '#d8d0bc', 0.4)); }
+      g.restore();
+      RR(22.4, 44.4 + by, 19.2, 2.6, 1.1, '#4a3a2c'); for (const x of [25, 38.6]) RR(x, 47, 1.4, 5.4, 0.6, '#4a3a2c');
+      E(32, 38 + by, 8.4, 2, '#8a7a62');
+    }
+    if (has('danryeong')){   // 윤 현감: 검붉은 단령 — 둥근 깃과 넓은 띠(서대), 앞자락 주름
+      ar(32, 36.2 + by, 8.2, 0.08 * Math.PI, 0.92 * Math.PI, 2.1, '#34121a'); ar(32, 36.2 + by, 8.2, 0.12 * Math.PI, 0.88 * Math.PI, 0.6, '#d8c070');
+      RR(20.6, 44 + by, 22.8, 4.2, 1.4, '#2a1418'); for (let i = 0; i < 6; i++) RR(22.4 + i * 3.4, 44.8 + by, 2.4, 2.6, 0.6, '#c8a850');
+      LN(32, 48.6 + by, 32, 55.4, 0.7, darken(O, 0.4)); LN(26, 49, 24.6, 55, 0.6, darken(O, 0.3)); LN(38, 49, 39.4, 55, 0.6, darken(O, 0.3));
+    }
+    if (has('cropped')){   // 복남: 큰 어른 저고리를 줄여 입은 몸 — 소매가 손을 덮고 옷단이 들쭉날쭉, 움푹한 볼
+      RR(38.8, 42 + by, 6.4, 9, 2.8, O); RR(38.8, 48.8 + by, 6.4, 1.8, 0.8, OL); RR(18.8, 42 + by, 6.4, 9, 2.8, OD); RR(18.8, 48.8 + by, 6.4, 1.8, 0.8, mix(OD, '#ffffff', 0.18));
+      for (const x of [20, 25, 31, 37, 42]) Pl([[x, 51.4], [x + 3.2, 51.4], [x + 1.4, 54.8 - (x % 3)]], OD);
+      E(hx + 8.6, hy + 9, 2.6, 1.5, darken(SK, 0.14)); E(hx - 3.4, hy + 9, 2, 1.2, darken(SK, 0.14));
+    }
+    if (has('herbpack')){   // 백초 할미: 가슴을 가로지르는 보따리 끈
+      LN(25.4, 37.6 + by, 38.8, 47 + by, 1.9, '#6a5a40'); LN(25.4, 37.6 + by, 38.8, 47 + by, 0.6, '#8a7a5a');
+    }
+    // 머리
+    if (has('wrinkle')){   // 늙은 얼굴: 센 눈썹 + 눈가·볼 주름
+      LN(hx + 3.6, hy - 0.2, hx + 9.2, hy - 0.8, 1.6, '#e4e4ec'); LN(hx - 3.8, hy, hx + 1.2, hy - 0.2, 1.5, '#e4e4ec');
+      LN(hx + 9.2, hy + 6.8, hx + 10.2, hy + 9.2, 0.6, SKD); LN(hx - 3.8, hy + 7, hx - 4.6, hy + 9.2, 0.6, SKD); LN(hx + 9, hy + 2.8, hx + 10.8, hy + 2.2, 0.5, SKD);
+    }
+    if (has('looseknot')){   // 우막쇠: 상투가 풀려 흘러내린 흰머리 올 + 그것을 묶은 끈
+      for (const [x2, y2] of [[-9, -5], [-11.4, -1], [-7, -8]]) LN(hx - 1.4, hy - 11.4, hx + x2, hy + y2, 1.1, '#e4e4ec');
+      RR(hx - 4.4, hy - 11.2, 6.8, 1.8, 0.9, '#7a5a38');
+    }
+    if (has('shaggy')){   // 업동: 흙 묻은 더벅머리 — 삐죽삐죽 솟은 머리카락 뭉치
+      for (const [x, h] of [[-9.6, 5], [-6, 7], [-2, 5.4], [2, 7.4], [6, 5.6], [9.6, 6.4], [12, 3.4]]) Pl([[hx + x - 2.4, hy - 8.4], [hx + x + 2.4, hy - 8.4], [hx + x + (x < 0 ? -1.6 : 1.4), hy - 8.4 - h]], HRC);
+      E(hx - 11.4, hy - 1.4, 2.6, 5, HRC); E(hx + 13, hy - 1.4, 1.6, 4, HRC); E(hx - 4, hy - 9, 3, 1.2, mix(HRC, '#ffffff', 0.2));
+    }
+    if (has('shaved')){   // 복남: 까까머리(깎은 머리 — 정수리가 살짝 푸르스름) + 이마 위 짧은 머리카락 몇 올. 큰 덩어리를 얹으면 머리에 붙인 딱지처럼 보여서 잔털 선으로만 그린다
+      for (const [x, d] of [[0.6, 2.2], [3.6, 2.8], [6.6, 2.4]]) LN(hx + x, hy - 6.8, hx + x + 0.4, hy - 6.8 + d, 0.8, mix(HRC, '#2a1e1a', 0.5));
+      E(hx - 2.6, hy - 9.8, 4.4, 1.3, mix(HRC, '#ffffff', 0.22));
+    }
+    if (has('headscarf')){   // 백초 할미: 머리를 둘러 묶은 낡은 수건(왼쪽 뒤에 매듭) + 목덜미에 흰 쪽머리
+      const S1 = '#a89068';
+      E(hx - 11.8, hy + 7.4, 3, 2.8, '#ecebf0'); LN(hx - 15, hy + 6.4, hx - 10, hy + 8.4, 0.8, '#c8a850');
+      E(hx + 0.5, hy - 7.6, 12.6, 5.6, S1); E(hx - 1, hy - 10.4, 8.6, 2.6, '#c0a87c'); ar(hx + 0.5, hy - 5.6, 11, Math.PI * 1.05, Math.PI * 1.95, 0.8, darken(S1, 0.2));
+      Pl([[hx - 12.8, hy - 5], [hx - 18, hy - 1.4], [hx - 15.6, hy + 0.4], [hx - 11.4, hy - 3]], S1); Pl([[hx - 11.8, hy - 4], [hx - 14.6, hy + 3.6], [hx - 12.4, hy + 4], [hx - 10.4, hy - 2]], darken(S1, 0.18)); E(hx - 11.8, hy - 4, 2.4, 2.2, '#bda47a');
+    }
+    if (has('samo')){   // 윤 현감: 사모(까만 관모 — 둥글고 높은 모자 + 양옆 가운데로 짧게 뻗은 두 날개). 날개를 모자 밑단에 납작하게 그리면 챙 넓은 갓·해적 모자처럼 보여서, 모자를 높게 하고 날개는 모자 위쪽 옆에서 바깥 위로 살짝 들린 짧은 타원으로 그린다. 이마의 앞머리는 관모 아래로 감춘다
+      E(hx + 1.2, hy - 3.2, 11, 3.6, SK);
+      E(hx - 11.6, hy - 15.8, 4.8, 1.3, '#17141c', 0.4); E(hx + 11.6, hy - 15.8, 4.8, 1.3, '#17141c', -0.4);
+      RR(hx - 7.4, hy - 21.4, 14.8, 15.4, 6, '#17141c'); E(hx - 2.4, hy - 18.6, 2.2, 3.6, '#3a3446'); RR(hx - 8.6, hy - 8.2, 17.2, 2.4, 1.1, '#2a2430');
+    }
+    if (has('mustache')){   // 윤 현감: 가는 콧수염
+      LN(hx + 3.4, hy + 7.1, hx + 8.8, hy + 8.4, 0.9, '#241c26'); LN(hx + 3.4, hy + 7.1, hx - 1, hy + 8.2, 0.9, '#241c26');
+    }
+    if (has('furcap')){   // 덕돌: 털벙거지 — 둥근 털 모자 + 귀를 덮는 털 자락
+      for (const s of [-1, 1]){ RR(hx + s * 12.2 - 2.4, hy - 3, 4.8, 9.4, 2.2, '#6a5238'); LN(hx + s * 12.2, hy - 1, hx + s * 12.2, hy + 5, 0.5, '#8a6c4c'); }
+      E(hx + 0.4, hy - 4.6, 15.6, 3.8, '#7a6044'); E(hx, hy - 9.6, 11, 7.6, '#5a4632');
+      for (const [x, y] of [[-8, -4.2], [-4, -3.4], [0, -4.4], [4, -3.4], [8, -4.4], [11, -4], [-6, -11], [-1, -13], [4, -11.6], [7, -9]]) LN(hx + x, hy + y, hx + x + 0.6, hy + y + 2.2, 0.7, '#9a7e58');
+      E(hx - 3, hy - 12, 4, 1.6, '#8a6c4a');
+    }
+    if (has('sweat')){   // 윤 현감: 겁에 질린 식은땀 한 방울
+      Pl([[hx + 11.4, hy - 3.4], [hx + 13.2, hy + 0.4], [hx + 9.8, hy + 0.4]], '#bfe4ff'); E(hx + 11.5, hy + 0.7, 1.9, 1.8, '#bfe4ff'); E(hx + 10.9, hy + 0.2, 0.6, 0.7, '#ffffff');
+    }
+    // 손에 든 것·손
+    if (has('claw')){   // 우막쇠: 오른손이 늘 반쯤 쥔 채 — 손가락이 굽어 다 펴지지 않는다(이 손이 펴지는 것이 이야기의 끝)
+      E(42, 48.4 + by, 3.1, 2.7, SK);
+      for (const [x, y] of [[40.2, 51], [42.2, 51.8], [44.2, 51]]) E(x, y + by, 1.3, 1.7, SK);
+      for (const x of [41.2, 43.2]) LN(x, 50.4 + by, x, 52.6 + by, 0.5, SKD);
+      E(44.8, 47.4 + by, 1.1, 1.9, SK, -0.5); E(42.6, 50 + by, 1.2, 0.7, darken(SK, 0.45));
+    }
+    if (has('openhand')){   // 우막쇠: 104장 끝에서 활짝 펴진 오른손(손가락 다섯이 쭉 펴져 아래로)
+      E(42, 48.2 + by, 3, 2.6, SK);
+      for (const [dx, a] of [[-2.7, -0.28], [-0.9, -0.08], [0.9, 0.08], [2.7, 0.3]]){ LN(42 + dx, 49.4 + by, 42 + dx + a * 7, 56 + by, 1.7, SK); LN(42 + dx + 0.5, 50.4 + by, 42 + dx + a * 7 + 0.5, 55.4 + by, 0.4, SKD); }
+      LN(44.4, 47.6 + by, 47.8, 52.4 + by, 1.7, SK);
+    }
+    if (has('wristband')){   // 우막쇠: 오른 손목에 감은 낡은 무명 띠(99장에서 풀어 용사에게 준다 — 그 뒤로는 이 소품을 빼고 쓴다)
+      RR(39.6, 44.2 + by, 4.8, 2.4, 0.9, '#e6dfcc'); RR(39.6, 46.2 + by, 4.8, 0.6, 0.3, '#bdb49c'); Pl([[40.2, 46.4 + by], [41.6, 46.4 + by], [41, 51.6 + by + sway * 0.3], [39.6, 51 + by]], '#e6dfcc');
+    }
+    if (has('chopaxe')){   // 우막쇠: 왼손에 늘어뜨려 든 장작 패는 도끼(오른손은 못 쥐니까)
+      g.save(); g.translate(22.2, 47.8 + by); g.rotate(2.16);
+      LN(0, 0, 13, 0, 1.8, '#6b4a2b'); LN(0, -0.4, 12.4, -0.4, 0.5, '#9a7250');
+      Pl([[11.6, -1.6], [15, -1.6], [17.4, -7.6], [10.6, -6.4]], '#7c8290'); Pl([[10.6, -6.4], [17.4, -7.6], [17.2, -8.6], [10.2, -7.4]], '#d4dae6');
+      g.restore(); E(22, 48 + by, 2.4, 2.2, SKD);
+    }
+    if (has('herbs')){   // 백초 할미: 손에 쥔 약초 묶음(잎 달린 줄기 다섯 가닥을 끈으로 묶음)
+      for (const [dx, dy, a] of [[-4.6, -13, -0.5], [-2, -16, -0.2], [1, -17, 0.1], [4, -14.4, 0.4], [6.6, -11, 0.7]]){
+        LN(42.4, 47 + by, 42.4 + dx, 47 + by + dy, 0.9, '#4c7a38'); E(42.4 + dx, 47 + by + dy, 2.1, 1.3, '#6aaa4a', a); E(42.4 + dx * 0.6, 47 + by + dy * 0.62, 1.7, 1, '#58963e', -a);
+      }
+      E(43.4, 30 + by, 1, 1, '#b08ad8'); E(46.6, 33.4 + by, 1, 1, '#b08ad8'); RR(40.2, 46.6 + by, 4.4, 1.6, 0.7, '#c8a050'); E(42.2, 48.4 + by, 2.5, 2.2, SK);
+    }
+    if (has('scroll')){   // 윤 현감: 오른손의 제문 두루마리 + 왼손의 붓
+      RR(36, 46 + by, 13, 3.4, 1.6, '#efe6c8'); E(36.4, 47.7 + by, 1.8, 1.8, '#d8cba0'); E(48.6, 47.7 + by, 1.8, 1.8, '#d8cba0'); RR(41.6, 45.8 + by, 1.6, 3.8, 0.5, '#b8382f');
+      LN(21.4, 50 + by, 24, 40 + by, 1, '#6a4a2b'); LN(21.2, 50 + by, 20.8, 52.8 + by, 1.5, '#241c26'); E(22, 48 + by, 2.4, 2.2, SKD);
+    }
+    if (has('pinecone')){   // 업동: 오른손에 쥔 솔방울 하나(비늘 조각이 겹겹)
+      E(43.6, 50.8 + by, 3.2, 4.2, '#8a5a30'); for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) ar(41.8 + c * 1.8 + (r % 2) * 0.9, 48.6 + r * 1.9 + by, 1, Math.PI * 0.15, Math.PI * 0.85, 0.5, r % 2 ? '#b88a52' : '#5a3a22');
+      Pl([[42.4, 47.4 + by], [45, 47.4 + by], [43.7, 45.4 + by]], '#5a3a22'); E(41.8, 49.2 + by, 1.4, 1.2, SK); E(45.4, 50.6 + by, 1.1, 1.2, SK);
+    }
+    if (has('blade')){   // 강설매: 칼집째 땅에 짚고 두 손으로 자루 끝을 누른 자세
+      RR(41.6, 50 + by * 0.3, 2.2, 12.6, 0.9, '#2e2630'); LN(42.1, 51, 42.1, 61.4, 0.4, '#5a4a66'); RR(41.4, 60.4, 2.6, 2.2, 0.8, '#c8a850');
+      RR(39.4, 48.8 + by, 6.4, 1.6, 0.8, '#c8a850'); RR(41.8, 40 + by, 1.8, 9, 0.8, '#5a3a2a'); for (const y of [41.6, 43.6, 45.6, 47.6]) LN(41.8, y + by, 43.6, y + 0.8 + by, 0.4, '#8a6a4a');
+      E(42.7, 39.4 + by, 1.9, 1.6, '#c8a850'); E(42.4, 47.8 + by, 2.7, 2.4, SK); E(42.4, 43.6 + by, 2.5, 2.2, SK);
+    }
+    if (has('ledger')){   // 덕돌: 품에 안은 장부(군적) — 끈으로 엮은 낡은 책, 손이 아래 모서리를 받침
+      RR(23.4, 41.6 + by, 17.6, 12.6, 1.4, '#5e5040'); RR(23.4, 41.6 + by, 3, 12.6, 1.2, '#3e3228'); RR(26.6, 42.6 + by, 13.6, 10.8, 1, '#d8ccae'); RR(28.4, 44.4 + by, 8, 5, 0.6, '#e8dcc0');
+      for (const [x1, y1, x2] of [[29.4, 46, 33.4], [29.4, 47.6, 35]]) LN(x1, y1 + by, x2, y1 + by, 0.5, '#4a3a2a');
+      for (const y of [44.2, 48, 52]) E(24.8, y + by, 0.7, 0.7, '#d8ccae');
+      E(25.4, 52.8 + by, 2.3, 2.1, SK); E(39.6, 52.8 + by, 2.3, 2.1, SK);
+    }
+    // 발
+    if (has('barefoot')){   // 업동: 맨발(발바닥에 흙)
+      for (const [x, y] of [[28.6, 58.6 + lf * 0.4], [35.6, 58.6 + rf * 0.4]]){ E(x, y, 3.8, 2.1, SK); E(x, y + 1, 3, 0.8, mix(SK, '#5a4030', 0.45)); for (const dx of [1, 2.3, 3.4]) E(x + dx, y - 0.1, 0.55, 0.8, SKD); }
+    }
+    if (has('smudge')){   // 업동: 흙 얼룩(볼·옷)
+      E(hx + 8.2, hy + 9.4, 1.9, 1, 'rgba(96,66,42,.5)'); E(hx - 3, hy + 3.6, 1.2, 0.8, 'rgba(96,66,42,.35)'); E(28, 46 + by, 3, 1.6, 'rgba(96,70,44,.4)'); E(37, 51, 3.6, 1.8, 'rgba(96,70,44,.4)'); LN(24, 41 + by, 27, 43 + by, 0.8, 'rgba(96,70,44,.4)');
+    }
+    // 그림자(제일 마지막): 업동의 그림자 — 헐렁한 덧옷 윤곽을 더한 뒤 지금까지 그린 모든 것(눈·입·옷 색)을 한 가지 잿빛으로 덮고, 접힌 자락과 허리춤 솔방울 주머니만 어두운 줄로 남긴다. 얼굴은 비워 둔다
+    if (has('shade')){
+      const SH = '#7d7b88', SHD = '#585664', SHL = '#9593a2';
+      Pl([[20.4, 37 + by], [43.6, 37 + by], [48, 55], [45.2, 57.4], [41.4, 55.2], [37.4, 57.6], [32.4, 55.4], [27.4, 57.6], [23, 55.2], [19, 57.4], [16, 55]], SH);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = SH; g.fillRect(0, 0, 64, 64);
+      E(hx + 1, hy - 5, 12.4, 6.6, '#625f6e');
+      LN(32.2, 39.6 + by, 32.6, 55.4, 0.8, SHD); LN(21, 41 + by, 23.6, 48 + by, 0.7, SHD); LN(43, 41 + by, 40.4, 48 + by, 0.7, SHD); LN(26.6, 38.2 + by, 32, 43.6 + by, 0.9, SHD); LN(37.4, 38.2 + by, 32, 43.6 + by, 0.9, SHD);
+      LN(21.4, 46.6 + by, 42.6, 46.6 + by, 1.3, SHD); LN(24, 51.6, 25, 56, 0.6, SHD); LN(39, 51.6, 38, 56, 0.6, SHD);
+      E(40.6, 51 + by * 0.5, 3.7, 4.3, SHD); RR(38.8, 46.2 + by * 0.5, 3.6, 2.2, 0.8, SHD); LN(38.6, 47.4 + by * 0.5, 35.4, 48.4 + by * 0.5, 0.6, SHD);
+      Pl([[39.2, 46.4 + by * 0.5], [42, 46.4 + by * 0.5], [40.6, 43.4 + by * 0.5]], SHD); for (let r = 0; r < 3; r++) ar(40.6, 49.6 + r * 1.9 + by * 0.5, 1.9 - r * 0.2, Math.PI * 0.1, Math.PI * 0.9, 0.5, SHL);
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
 }
 function drawChibi(g, c, view, f, col, look){
   if (c === 'gwon') return drawGwon(g, view, f, col, look);   // 권사: 맨손 무술가(전용 그림)
@@ -11155,10 +11306,11 @@ function drawChibi(g, c, view, f, col, look){
   const walk = f === 1 || f === 2, bob = walk ? -1 : 0, sway = f === 1 ? 1 : f === 2 ? -1 : 0;
   const by = bob;                        // 몸 전체 위아래
   const hx = 32, hy = 24 + by;           // 머리 가운데
+  const NOBUN = !!col.prop && col.prop.split(' ').includes('nobun');   // 소품에 nobun이 있으면 상투·쪽머리 리본·여자 긴 머리를 안 그림(까까머리·수건·관모·털모자 인물이 따로 그린다)
 
   // ── 몸 뒤: 망토·날개·등껍질·꼬리, 뒤로 든 무기
   const cc = col.capeC || (aG >= 3 ? capeC : ''), ctr = col.capeC ? mix(col.capeC, col.capeStar ? '#ffd24a' : '#ffffff', 0.45) : trim;
-  castProp(g, col, view, 'pre', by, sway);
+  castProp(g, col, view, 'pre', by, sway, look);
   if (cc && !back){ Pl([[22, 37 + by], [42, 37 + by], [47 + sway * 0.5, 57], [17 + sway * 0.5, 57]], cc); Pl([[17, 57], [47, 57], [46, 55], [18, 55]], ctr); }
   const FLK = FORM_LOOK[fm] || {}, WG = FLK.wings || col.wing;   // 변신 날개가 없으면 날개 아바타
   if (WG){
@@ -11250,7 +11402,7 @@ function drawChibi(g, c, view, f, col, look){
   if (FLK.scale){ for (const x of [23, 41]){ E(x, 38.6 + by, 3.6, 2.2, FLK.scale[0]); E(x - 1, 38 + by, 1.6, 0.9, FLK.scale[1]); } }
 
   // ── 머리
-  const longHair = fem && !['jagaek', 'changgaek', 'helmet'].includes(hat);   // 여자 모습: 어깨 아래로 내려오는 긴 머리(복면·묶은 머리·투구일 땐 없음)
+  const longHair = fem && !NOBUN && !['jagaek', 'changgaek', 'helmet'].includes(hat);   // 여자 모습: 어깨 아래로 내려오는 긴 머리(복면·묶은 머리·투구일 땐 없음)
   if (longHair){
     if (!back){ Pl([[hx - 12, hy - 2], [hx - 14.4, hy + 8], [hx - 14 + sway * 0.6, hy + 19], [hx - 7 + sway * 0.6, hy + 20.4], [hx - 3, hy + 8], [hx - 2, hy - 2]], HRD);
       Pl([[hx - 11, hy - 1], [hx - 13, hy + 8], [hx - 12.6 + sway * 0.6, hy + 17], [hx - 9.6, hy + 8]], HR); }
@@ -11282,7 +11434,8 @@ function drawChibi(g, c, view, f, col, look){
   }
   if (look.beard && !fem && !back){ Pl([[hx - 3, hy + 9], [hx + 9, hy + 8.4], [hx + 6, hy + 16], [hx + 2, hy + 17], [hx - 1, hy + 14]], HR); Pl([[hx + 1, hy + 8.6], [hx + 6, hy + 8.4], [hx + 3.4, hy + 9.6]], darken(HR, 0.3)); }
   // 상투(머리 위 매듭)
-  if (fem && !['jagaek', 'sulsa', 'helmet', 'mcrown', 'gungsa', 'changgaek'].includes(hat)){   // 여자 모습: 상투 대신 머리 위 작은 쪽머리 + 붉은 댕기 리본
+  if (NOBUN){ /* 상투·쪽머리 없음 */ }
+  else if (fem && !['jagaek', 'sulsa', 'helmet', 'mcrown', 'gungsa', 'changgaek'].includes(hat)){   // 여자 모습: 상투 대신 머리 위 작은 쪽머리 + 붉은 댕기 리본
     const rx = back ? hx + 1 : hx - 3, RB = '#e0507a';
     E(rx, hy - 12.2, 3.2, 2.8, HR); E(rx - 0.8, hy - 13.2, 1.3, 0.9, HRL);
     Pl([[rx - 0.6, hy - 9.4], [rx - 5.6, hy - 11.6 + sway * 0.3], [rx - 5.4, hy - 7.2 + sway * 0.3]], RB); Pl([[rx + 0.6, hy - 9.4], [rx + 5.6, hy - 11.6 - sway * 0.3], [rx + 5.4, hy - 7.2 - sway * 0.3]], darken(RB, 0.15)); E(rx, hy - 9.4, 1.2, 1.2, mix(RB, '#ffffff', 0.4));
@@ -11374,7 +11527,7 @@ function drawChibi(g, c, view, f, col, look){
     Pl([[37.6, 51], [42, 49], [33.6, 36.4 + by], [29.6, 38.4 + by]], '#7a5230'); Pl([[33.6, 36.4 + by], [29.6, 38.4 + by], [30.2, 39.8 + by], [34.4, 37.8 + by]], '#c8a04a');
     for (const [qx, qy, qc] of [[29.4, 35.4, '#f4f0e6'], [31.4, 34.2, '#d8433a'], [33.2, 33.4, '#f4f0e6']]) Pl([[qx - 1.4, qy - 2.6 + by], [qx + 1.2, qy - 3.4 + by], [qx + 1.4, qy + 1 + by], [qx - 0.2, qy + 1.6 + by]], qc);
   }
-  castProp(g, col, view, 'post', by, sway);   // 연출 인물 소품(긴 수염·깃털 등)
+  castProp(g, col, view, 'post', by, sway, look);   // 연출 인물 소품(긴 수염·깃털 등)
   // 무기: 앞모습은 오른손에, 뒷모습은 몸 뒤 오른쪽에
   function drawWeapon(behind){
     const t = col.wtype || L.wtype, wc = col.wcol, jb = col.job || 0, lbow = t === 'bow' && !!L.aim && !behind, lsx = !behind && atk ? -40 : -16, hxw = behind ? 43 : atk ? (lbow ? 51 : 49) : 42, hyw = (behind ? 46 : atk ? 41.6 : lbow ? 46 : 48) + by;   // lbow: 궁사의 장궁(앞모습) — 줌통을 손에 쥔다(서 있을 땐 몸 옆에 세워 들고, 쏠 땐 앞으로)
@@ -11478,7 +11631,7 @@ function drawGwon(g, view, f, col, look){
   // ── 몸 뒤: 망토·날개·등껍질·꼬리(drawChibi와 같은 그림)
   const by0 = by, sway0 = sway;
   const cc = col.capeC || (aG >= 3 ? capeC : ''), ctr = col.capeC ? mix(col.capeC, col.capeStar ? '#ffd24a' : '#ffffff', 0.45) : trim;
-  castProp(g, col, view, 'pre', by, sway);
+  castProp(g, col, view, 'pre', by, sway, look);
   if (cc && !back){ Pl([[22, 37 + by], [42, 37 + by], [47 + sway * 0.5, 57], [17 + sway * 0.5, 57]], cc); Pl([[17, 57], [47, 57], [46, 55], [18, 55]], ctr); }
   const FLK = FORM_LOOK[fm] || {}, WG = FLK.wings || col.wing;   // 변신 날개가 없으면 날개 아바타
   if (WG){
@@ -11705,7 +11858,7 @@ function drawGwon(g, view, f, col, look){
   g.restore();   // (headless 가리개 끝)
   // ── 앞쪽 팔(앞모습) + 어깨 받이 위에
   if (!back) arm(...FA, true);
-  castProp(g, col, view, 'post', by, sway);   // 연출 인물 소품(도끼·방패·지팡이·금줄 등, 팔 위에)
+  castProp(g, col, view, 'post', by, sway, look);   // 연출 인물 소품(도끼·방패·지팡이·금줄 등, 팔 위에)
   // (충격 별·발 파동은 몸 그림 밖에서 fx로 따로 그림 — 'fist'·'kick', 그림 칸에 잘리지 않게)
   g.restore();
   // ── 발 갈래: 푸른 바람(발목 둘레 바람 줄기) — 몸 기울기와 상관없이 발 가까이
@@ -18417,9 +18570,24 @@ const CAST = {
   dau2:{name:'미움', p:['doin', {outfit:'#5a6ab8', hair:'#241c26', hat:'flower', skin:0}, 3, -1], ex:{wtype:'none', capeC:'#2a3a7a'}},
   dau3:{name:'욕심', p:['doin', {outfit:'#e8c048', hair:'#241c26', hat:'flower', skin:0}, 3, -1], ex:{wtype:'none', capeC:'#b8862a'}},
   heo:{name:'허황옥', p:['doin', {outfit:'#c8382f', hair:'#241c26', hat:'flower', skin:1}, 4, -1], ex:{wtype:'none', capeC:'#e8c048'}},
+  // 6부 이야기 인물(버들골·독뫼산성·눈벌): 기존 사람 틀(p) + castProp 소품(ex.prop). 그림 파일 없음. 소품 이름은 castProp의 6부 블록 참고
+  // 우막쇠: 오른손이 늘 반쯤 쥔 모양(claw). 손이 펴지는 것은 104장 끝뿐이라 그 컷만 makoe_open(아래). 손목 띠는 99장에서 풀어 주므로 띠 있는 모습은 makoe_band
+  makoe:{name:'우막쇠', p:['musa', {outfit:'#bdb294', hair:'#d2d2da', hat:'none', skin:2, beard:true}, -1, -1], ex:{wtype:'none', prop:'oldman wrinkle looseknot claw'}, sc:1.8},
+  eopdong:{name:'솔방울', p:['doin', {outfit:'#8a8794', hair:'#3a3a44', hat:'none', skin:1}, -1, -1], ex:{wtype:'none', prop:'nobun shade'}, sc:1.45},   // 업동의 그림자: 얼굴 없는 잿빛 실루엣
+  eopdong_a:{name:'업동', p:['doin', {outfit:'#c9b690', hair:'#3a2a1e', hat:'none', skin:1}, -1, -1], ex:{wtype:'none', prop:'nobun shaggy smudge barefoot pinecone'}, sc:1.45},   // 같은 아이의 본모습
+  baekcho:{name:'백초 할미', p:['doin', {outfit:'#5b7fa6', hair:'#ecebf0', hat:'none', skin:1, sex:'f'}, -1, -1], ex:{wtype:'none', prop:'nobun herbpack wrinkle headscarf herbs'}, sc:1.55},
+  boknam:{name:'복남', p:['doin', {outfit:'#a89a7c', hair:'#bd9a84', hat:'none', skin:1}, -1, -1], ex:{wtype:'none', prop:'nobun cropped shaved'}, sc:1.3},
+  yungam:{name:'윤 현감', p:['sulsa', {outfit:'#6e2a34', hair:'#241c26', hat:'none', skin:0}, -1, -1], ex:{wtype:'none', prop:'nobun danryeong samo mustache sweat scroll'}, sc:1.7},
+  seolmae:{name:'강설매', p:['musa', {outfit:'#657080', hair:'#241c26', hat:'changgaek', skin:0, sex:'f'}, -1, -1], ex:{wtype:'none', prop:'cheollik blade'}, sc:1.85},
+  deokdol:{name:'덕돌', p:['musa', {outfit:'#7d7568', hair:'#eeeef2', hat:'none', skin:1, beard:true}, -1, -1], ex:{wtype:'none', prop:'nobun quilted wrinkle furcap ledger'}, sc:1.65},
 };
 CAST.gw_xingtian = CAST.xingtian; CAST.gw_kuafu = CAST.kuafu;   // 권사 이야기 글의 인물 키(형천·과보는 같은 그림)
 CAST.gw_sukune = Object.assign({}, CAST.sukune, {name:'스쿠네'}); CAST.gw_kehaya = Object.assign({}, CAST.kehaya, {name:'게하야'});   // 스쿠네·게하야도 같은 그림(이름만 짧게)
+// 우막쇠 변형(같은 사람, 소품만 다름): makoe_band 손목 띠(91~99장 앞) · makoe_open 활짝 펴진 오른손(104장 끝, 띠 없음) · makoe_axe 왼손에 든 장작 도끼 · makoe_band_axe(띠+도끼) · makoe_open_axe(펴진 손+도끼).
+// 말하는 사람 표시(노란 ▼·표정)는 WHO가 가리키는 기본 id(makoe)로 맞추므로 변형에는 of를 달아 둔다(renderCut)
+{ const mk = (add, drop) => { const d = CAST.makoe, pr = d.ex.prop.split(' ').filter(x => x !== drop).concat(add).join(' '); return Object.assign({}, d, {ex:Object.assign({}, d.ex, {prop:pr}), of:'makoe'}); };
+  CAST.makoe_band = mk('wristband'); CAST.makoe_open = mk('openhand', 'claw'); CAST.makoe_axe = mk('chopaxe');
+  CAST.makoe_band_axe = mk(['wristband', 'chopaxe']); CAST.makoe_open_axe = mk(['openhand', 'chopaxe'], 'claw'); }   // 장작 패는 컷은 띠가 있던 때(92장 앞)와 손이 펴진 뒤(104장 맺음)에 모두 나와서 도끼 조합도 따로 둔다
 const GUARD = {jujak:{name:'주작', pet:14}, cheong:{name:'청룡', mob:['serpent', '#3a8aff']}, baekho:{name:'백호', pet:3}, hyeonmu:{name:'현무', pet:5}};
 const WHO = {'산길 노인':'gw_noin', '바위손':'gw_bawi', '바람발':'gw_baram', '스쿠네':'gw_sukune', '게하야':'gw_kehaya', '다이마노 게하야':'kehaya', '노미노 스쿠네':'sukune', '형천':'xingtian', '과보':'kuafu', '용궁의 주먹 장수':'gwonjang1', '용궁의 발 장수':'gwonjang2', '후예':'houyi', '우':'yu', '흰 뱀':'baisuzhen', '종규':'zhongkui', '나타':'nezha', '항아':'change', '서왕모':'xiwangmu', '여와':'nuwa', '공공':'gonggong', '구천현녀':'jiutian', '반고의 넋':'pangu', '혼돈':'m:chaos:#4a3a5a', '스사노오':'susanoo', '세이메이':'seimei', '아메노우즈메':'uzume', '아마테라스':'amaterasu', '강림도령':'gangrim', '전우치':'jeonwoochi', '홍길동':'hong', '을지문덕':'eulji', '이순신':'admiral', '손오공':'wukong', '옥황상제':'emperor', '염라대왕':'k:4', '천마':'m:cheonma:#2a1a3a', '천병':'m:soldier:#d8b84a',
   '까치':'kkachi', '해모수':'haemosu', '유화':'yuhwa', '하백':'habaek', '금와왕':'geumwa', '대소':'daeso', '주몽':'jumong', '송양왕':'songyang', '저승사자':'saja', '나':'hero',
@@ -18430,6 +18598,10 @@ Object.assign(WHO, {'설문대할망':'seolmundae', '심청':'simcheong', '개�
   '외눈박이 거인':'m:cyclops:#b8865a', '바위 장군':'m:rockgen:#4a4a5e', '칠산의 풍랑':'m:whirl:#5a6a8a', '헛그림자':'m:shade:#5a8a9a', '강철이':'m:serpent:#9a2a2a', '개구리':'m:frog:#6aa86a', '첫 거짓':'m:blackdrop:#14101e', '???':'m:blackdrop:#14101e', '뼈 이무기':'m:serpent:#e8e0d0', '물귀신':'m:mulgwi:#3a5a6a', '검은 물의 바다':'m:whirl:#1a1430'});
 Object.assign(WHO, {'라마':'rama', '락슈마나':'lakshmana', '시타':'sita', '하누만':'hanuman', '수그리바':'sugriva', '허황옥':'heo', '자타유':'m:hawk:#b8905a', '라바나':'m:ravana:#b8862a', '쿰바카르나':'m:kumbha:#7a6a8a', '마리차':'m:deer:#f0c850', '발리':'m:monkey:#c89a5a', '잠바반':'m:bear:#6a4a3a', '심히카':'m:angler:#3a2a4a', '바닷가의 락샤사':'m:rakshasa:#3a6a8a', '란카의 성문 장수':'m:rakshasa:#8a2a2a', '속삭임':'m:shade:#2a1a3a', '제석천':'indra', '성자 다디치':'sage', '꽃목걸이의 성자':'sage', '브리트라':'m:serpent:#5a4a3a', '아수라':'m:asura:#8a3a4a', '아수라 장수':'m:asura:#c8483a', '아수라 대장':'m:asura:#4a2a5a', '보물을 노리는 아수라':'m:asura:#b8862a', '둔갑한 아수라':'m:asura:#e8d8a0', '라후':'m:rahu:#2a2a4a', '야마':'yama', '사비트리':'savitri', '나치케타':'nachiketa', '제석천':'indra', '하누만':'hanuman', '라마':'rama', '시타':'sita', '마라':'mara', '지국천왕':'m:king4:#3a6a8a', '증장천왕':'m:king4:#b8483a', '광목천왕':'m:king4:#e8e4d8', '다문천왕':'m:king4:#3a3a4a', '바람의 딸':'dau1', '미움의 딸':'dau2', '욕심의 딸':'dau3', '구슬에 비친 나':'m:shade:#cfe0ff', '유혹의 환영':'m:shade:#e87aa8', '마라의 군대':'m:soldier:#4a1a3a'});   // 5부 천축(물의 신화 9단계)
 Object.assign(WHO, {'북문 야차 장수':'yasha', '성자 아가스티아':'agastya', '간다르바 왕':'gandharva', '아르주나':'arjuna', '위태천':'weitian', '비마':'bhima'});   // 6차 전직 스승
+// 6부 말한 사람(버들골·독뫼산성·눈벌). 몬스터 꼴은 대본의 등장 인물 줄(m:종류:색)과 글자까지 같아야 말하는 쪽이 표시됨. m:sonnim·m:beom·m:muju 그림은 다음 걸음에서 추가
+Object.assign(WHO, {'늙은이':'makoe', '우막쇠':'makoe', '솔방울':'eopdong', '그림자':'eopdong', '그림자 속 목소리':'eopdong', '업동':'eopdong_a', '백초 할미':'baekcho', '복남':'boknam', '윤 현감':'yungam', '강설매':'seolmae', '덕돌':'deokdol',
+  '고갯마루 객귀 대장':'m:ghost:#c8b890', '마른 자취':'m:serpent:#9a9080', '손님':'m:sonnim:#c8a0a0', '성 안의 목소리':'m:wisp:#5ab8ff', '성문 밖의 목소리':'m:wisp:#5ab8ff', '녹슨 창잡이':'m:soldier:#7a6a5a', '옛 동무의 넋':'m:soldier:#6a5a4a',
+  '불가사리':'m:bulgasari:#6a5a4a', '창귀':'m:ghost:#9ab8e0', '무주':'m:muju:#7a7a84'});
 // 4차 스승 보스 그림(6차 「다섯 스승의 시험」의 넷째 판): 4차 스승 연출 인물(CAST)을 그대로 사람 모양 보스로
 Object.assign(MOB_HD, Object.fromEntries(Object.keys(JOB_TEACHER4).map(c => ['m4_' + c, [64, 64, (g, f, color) => { const d = CAST[JOB_TEACHER4[c]], [cc, look, aG, wG] = d.p; return chibiMob(cc, look, Object.assign({aG, wG}, d.ex || {}))[2](g, f, color); }]])));
 let cut = null;
@@ -18571,6 +18743,8 @@ document.getElementById('cutSkip').addEventListener('click', e => { e.stopPropag
 
 /* 연출 배경 */
 const cutBgCache = new Map();
+// 연출 배경용 선 긋기(두께 t칸짜리 점을 이어 찍음) — 6부 배경(gogae·seongbyeok·gunjeok)이 씀
+const cutLine = (x1, y1, x2, y2, c, t = 1) => { const n = Math.max(1, Math.abs(x2 - x1), Math.abs(y2 - y1)); for (let i = 0; i <= n; i++) R(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), t, t, c); };
 function cutBg(key){
   let c = cutBgCache.get(key);
   if (c) return c;
@@ -18948,6 +19122,193 @@ function cutBg(key){
     for (let y = 0; y < H; y++) R(0, y, W, 1, mix('#000000', '#1a1028', y / H));
     for (let k = 0; k < 40; k++) R((rnd() * W) | 0, (rnd() * H) | 0, 1, 1, rnd() < 0.5 ? '#8a6aaa' : '#ffffff');
     for (let i = 0; i < 26; i++){ const x = 120 + Math.round(Math.sin(i * 0.9) * 14), y = i * 6; R(x - 2, y, 4, 6, '#e8d0ff'); R(x - 1, y, 2, 6, '#ffffff'); }
+  } else if (key === 'gogae'){       // 6부: 가뭄 든 고갯마루 — 누런 흙길·껍질 벗은 마른 나무·작은 봉분·서낭 돌무더기(91장)
+    for (let y = 0; y < 108; y++) R(0, y, W, 1, mix('#c9bc92', '#f1e4b8', y / 108));
+    disk(178, 30, 13, '#f6edc9'); disk(178, 30, 10, '#fff7dc');   // 먼지에 흐린 해
+    for (let x = 0; x < W; x++){ const h2 = 26 + Math.round(Math.sin(x * 0.025 + 1) * 12 + Math.sin(x * 0.09) * 4); R(x, 104 - h2, 1, h2 + 6, '#bba97c'); }   // 먼 산(먼지에 묻힘)
+    for (let x = 0; x < W; x++){ const h2 = 12 + Math.round(Math.sin(x * 0.04 + 3) * 8 + Math.sin(x * 0.13) * 3); R(x, 110 - h2, 1, h2 + 4, '#a8946a'); }
+    R(0, 108, W, 52, '#c8a462');
+    for (let y = 108; y < H; y++){ const k = (y - 108) / 52, cx = 118 + Math.round(Math.sin(k * 2.4) * 16 * (1 - k * 0.3)), w2 = 12 + Math.round(k * 96); R(cx - (w2 >> 1), y, w2, 1, '#dcc282'); }   // 누런 흙길(멀수록 좁게)
+    for (let k = 0; k < 40; k++){ const x = (rnd() * W) | 0, y = 112 + ((rnd() * 46) | 0); R(x, y, 4 + ((rnd() * 8) | 0), 1, '#a8844a'); if (k % 3 === 0) R(x + 2, y + 1, 1, 3, '#a8844a'); }   // 쩍쩍 갈라진 땅
+    // 껍질 벗은 마른 나무(큰 것 하나 · 먼 것 하나)
+    R(30, 36, 7, 76, '#d6cbae'); R(35, 36, 2, 76, '#b4a888'); for (const y of [46, 60, 74, 90]) R(31, y, 2, 6, '#8a7656');
+    cutLine(31, 62, 14, 50, '#8a7a5c', 2); cutLine(14, 50, 6, 38, '#8a7a5c', 2); cutLine(14, 50, 4, 52, '#8a7a5c'); cutLine(36, 50, 52, 38, '#8a7a5c', 2); cutLine(52, 38, 60, 30, '#8a7a5c'); cutLine(52, 38, 62, 42, '#8a7a5c'); cutLine(33, 36, 28, 24, '#8a7a5c', 2); cutLine(33, 36, 40, 22, '#8a7a5c');
+    for (const [x, y, c] of [[16, 52, '#f6f2e6'], [10, 44, '#c8503a'], [24, 56, '#f6f2e6'], [8, 40, '#f6f2e6'], [44, 42, '#4a6aa0'], [50, 40, '#f6f2e6'], [58, 33, '#f6f2e6'], [36, 56, '#e0b83a'], [40, 52, '#f6f2e6']]){ R(x, y, 2, 9, c); R(x, y + 8, 2, 1, mix(c, '#000000', 0.2)); }   // 서낭 나무에 매단 흰 종이·헝겊(오방색)
+    R(152, 74, 4, 38, '#d6cbae'); R(155, 74, 1, 38, '#b4a888'); cutLine(153, 84, 142, 76, '#8a7a5c'); cutLine(155, 80, 166, 72, '#8a7a5c'); cutLine(154, 92, 164, 88, '#8a7a5c');
+    for (let i = 0; i < 24; i++){ const w2 = Math.round(44 * (1 - i / 24)); for (let x = 0; x < w2; x += 4) R(46 - (w2 >> 1) + x, 114 - i, 4 - ((i + x) & 1), 1, ['#8a847a', '#9a948a', '#7a746a', '#aaa49a'][(i + (x >> 2)) & 3]); }   // 서낭 돌무더기(원뿔꼴로 쌓은 돌)
+    R(24, 114, 44, 2, '#6a645a');
+    for (let h = 0; h < 15; h++){ const w2 = Math.round(48 * Math.sqrt(1 - (h / 15) * (h / 15))); R(206 - (w2 >> 1), 115 - h, w2, 1, h > 11 ? '#a8a060' : h > 4 ? '#b08c52' : '#a08048'); }   // 작은 봉분 하나
+    R(182, 115, 48, 2, '#8a6c3c'); for (const x of [196, 201, 207, 213, 218]) R(x, 98 + Math.abs(x - 207) / 3, 1, 4, '#8a8040');
+    R(199, 108, 9, 2, '#d8d0b8'); R(200, 106, 7, 2, '#c8c0a8');   // 봉분 앞의 엎어 놓은 바가지
+  } else if (key === 'jumak' || key === 'jumak_n'){   // 6부: 버들골 주막 마당 — 낮(jumak) · 밤(jumak_n). 초가 주막+술 깃발, 문설주, 장작더미와 도끼 박힌 그루터기, 헛간, 멀리 금줄 친 대문들(92~95·103·104장)
+    const N = key === 'jumak_n', pk = (d, n) => N ? n : d, r2 = rng(4417);
+    for (let y = 0; y < 100; y++) R(0, y, W, 1, N ? mix('#0c1230', '#2a3254', y / 100) : mix('#a9c8e4', '#eef2ea', y / 100));
+    if (N){ for (let k = 0; k < 34; k++) R((r2() * W) | 0, (r2() * 56) | 0, 1, 1, k % 4 ? '#c8d0f0' : '#ffffff'); disk(208, 24, 8, '#e8ecf8'); disk(211, 22, 7, '#151c3c'); }   // 지는 초승달
+    for (let x = 0; x < W; x++){ const h2 = 24 + Math.round(Math.sin(x * 0.03 + 2) * 10 + Math.sin(x * 0.1) * 3); R(x, 100 - h2, 1, h2 + 6, pk('#8aa078', '#141c34')); }
+    for (let x = 0; x < W; x++){ const h2 = 10 + Math.round(Math.sin(x * 0.05 + 5) * 6 + Math.sin(x * 0.15) * 2); R(x, 104 - h2, 1, h2 + 4, pk('#728a62', '#0e1428')); }
+    R(0, 110, W, 50, pk('#cdb48a', '#2e2c3a')); for (let k = 0; k < 60; k++) R((r2() * W) | 0, 114 + ((r2() * 44) | 0), 3 + ((r2() * 6) | 0), 1, pk('#b89c70', '#24222f'));
+    // 멀리 금줄 친 대문들(낮은 울타리 + 새끼줄에 흰 종이)
+    R(134, 100, 62, 10, pk('#9a8460', '#1c1a28')); for (let x = 134; x < 196; x += 4) R(x, 98, 2, 12, pk('#7a6446', '#161420'));
+    for (const gx of [140, 160, 180]){ R(gx, 92, 2, 18, pk('#6a4a2e', '#14121e')); R(gx + 11, 92, 2, 18, pk('#6a4a2e', '#14121e')); R(gx - 1, 90, 15, 3, pk('#5a3e26', '#100e1a')); R(gx + 2, 96, 9, 14, pk('#3a2a1e', '#0a0a12'));
+      R(gx - 2, 97, 17, 1, pk('#d8c070', '#6a6a50')); for (const dx of [1, 5, 9, 13]) R(gx + dx, 98, 1, 3, pk('#f4f0e6', '#8a8a9a')); }   // 금줄
+    // 주막(초가): 벽 · 기둥 · 짚 지붕
+    R(6, 66, 110, 48, pk('#d9c9a2', '#3a3a52')); for (let y = 74; y < 108; y += 8) R(6, y, 110, 1, pk('#c8b88e', '#32324a'));
+    R(6, 106, 110, 8, pk('#8a7a62', '#242234')); for (const x of [6, 34, 62, 90, 112]) R(x, 64, 4, 50, pk('#6a4a2e', '#2a2030'));
+    for (let i = 0; i < 32; i++){ const half = 18 + i * 1.5, x0 = Math.round(62 - half), x1 = Math.round(62 + half); R(x0, 34 + i, x1 - x0, 1, i % 4 ? pk('#b8944a', '#3a3040') : pk('#a07c3a', '#2c2434')); if (i % 3 === 0) for (let x = x0 + 2; x < x1 - 2; x += 5) R(x + (i & 3), 34 + i, 1, 2, pk('#d0ac62', '#4a4054')); }
+    R(44, 33, 36, 3, pk('#8a6a30', '#241c2c')); R(0, 66, 124, 3, pk('#6a5430', '#14101c'));
+    // 방문(문설주: 처용 그림을 붙일 자리)
+    R(26, 72, 4, 42, pk('#8a5e36', '#3a2c3a')); R(56, 72, 4, 42, pk('#8a5e36', '#3a2c3a')); R(24, 70, 38, 4, pk('#7a4e2a', '#322634')); R(30, 74, 26, 40, pk('#3a2a1e', '#5a3a1c'));
+    if (N){ R(30, 98, 26, 16, '#8a5a2c'); R(33, 86, 20, 12, '#6a4422'); }
+    // 창(종이 문)
+    R(76, 76, 24, 20, pk('#8a5e36', '#3a2c3a')); R(78, 78, 20, 16, pk('#efe6c8', '#c89048')); for (const x of [84, 90]) R(x, 78, 1, 16, pk('#a07a4a', '#6a4a24')); R(78, 85, 20, 1, pk('#a07a4a', '#6a4a24'));
+    // 술 깃발
+    R(122, 40, 3, 74, pk('#6a4a2e', '#2a2030')); R(125, 42, 16, 34, pk('#f2ecd8', '#6a6e86')); R(125, 42, 16, 2, pk('#c8382f', '#5a2a34')); R(129, 50, 8, 2, pk('#2a3a6a', '#202a4a')); R(132, 50, 2, 14, pk('#2a3a6a', '#202a4a')); R(129, 58, 8, 2, pk('#2a3a6a', '#202a4a')); R(129, 66, 8, 2, pk('#2a3a6a', '#202a4a'));
+    disk(123, 38, 2, pk('#d8a83a', '#8a7a40'));
+    // 헛간(오른쪽 끝)과 장작더미
+    R(198, 74, 40, 40, pk('#b8a47c', '#2a2a3e')); for (let x = 198; x < 238; x += 5) R(x, 74, 1, 40, pk('#9a865e', '#222236'));
+    R(206, 84, 22, 30, pk('#6a4a2e', '#201a26')); for (let x = 206; x < 228; x += 4) R(x, 84, 1, 30, pk('#4e3420', '#14101a')); R(206, 98, 22, 2, pk('#3a2a1e', '#0e0c14')); R(216, 100, 3, 3, pk('#8a8a96', '#4a4a5a'));
+    for (let i = 0; i < 12; i++) R(194 + i, 66 + i * 0.6, 50 - i * 2, 1, i % 3 ? pk('#a07c3a', '#2c2434') : pk('#b8944a', '#3a3040'));
+    R(194, 66, 50, 3, pk('#8a6a30', '#241c2c'));
+    let lg = 0; for (let r = 0; r < 4; r++) for (let c = 0; c < 7 - r; c++){ const x = 174 + r * 3.3 + c * 6.6, y = 111 - r * 5.6; disk(Math.round(x), Math.round(y), 3, lg++ % 2 ? pk('#b08a5a', '#3c3040') : pk('#c09a68', '#463a4c')); disk(Math.round(x), Math.round(y), 1, pk('#8a6a3e', '#2a2030')); }
+    // 도끼가 박힌 그루터기
+    R(142, 104, 18, 10, pk('#8a6a46', '#2a2230')); R(142, 103, 18, 3, pk('#b08a5a', '#3a3040')); R(142, 113, 18, 1, pk('#5a4630', '#14101c'));
+    R(149, 86, 2, 20, pk('#6b4a2b', '#2a2030')); R(143, 86, 9, 6, pk('#8a909c', '#3a3e50')); R(143, 86, 2, 6, pk('#d4dae6', '#6a7088'));
+    // 밤: 처마에 매단 등롱 하나 + 닫힌 대문들의 금줄 그림자
+    if (N){ R(104, 66, 1, 8, '#2a2030'); R(100, 74, 9, 12, '#e8a040'); R(100, 74, 9, 2, '#6a3a1c'); R(100, 84, 9, 2, '#6a3a1c'); R(103, 77, 3, 6, '#ffe08a');
+      disk(104, 80, 34, 'rgba(255,196,110,.07)'); disk(104, 80, 22, 'rgba(255,196,110,.10)'); disk(104, 80, 12, 'rgba(255,208,128,.16)');
+      for (let y = 114; y < 144; y++){ const w2 = 40 + (y - 114) * 1.2; R(Math.round(44 - w2 / 2), y, Math.round(w2), 1, 'rgba(255,196,110,.07)'); } }
+  } else if (key === 'gwanamun'){    // 6부: 현의 관아 대문 — 문루(1층 대문 · 2층 트인 누각)와 기와 담. 읍성 성문과 달리 성벽 없이 관아 담만(94·103장)
+    for (let y = 0; y < 100; y++) R(0, y, W, 1, mix('#aeb9c0', '#e2e4de', y / 100));
+    for (let x = 0; x < W; x++){ const h2 = 14 + Math.round(Math.sin(x * 0.03 + 1) * 8 + Math.sin(x * 0.1) * 3); R(x, 96 - h2, 1, h2 + 6, '#9aa68a'); }
+    R(0, 116, W, 44, '#bfb59e'); for (let y = 124; y < H; y += 9) R(0, y, W, 1, '#a89e88'); for (let k = 0; k < 44; k++) R((rnd() * W) | 0, 118 + ((rnd() * 40) | 0) , 5, 1, '#d0c8b4');
+    const roof = (cx, y0, h, wTop, wBot, c1, c2) => { for (let i = 0; i < h; i++){ const w2 = Math.round(wTop + (wBot - wTop) * i / h); R(cx - (w2 >> 1), y0 + i, w2, 1, i % 3 ? c1 : c2); for (let x = cx - (w2 >> 1) + 2; x < cx + (w2 >> 1) - 1; x += 5) R(x, y0 + i, 1, 1, '#2a2e38'); }
+      R(cx - (wBot >> 1) - 4, y0 + h - 5, 5, 2, c1); R(cx + (wBot >> 1) - 1, y0 + h - 5, 5, 2, c1); R(cx - (wBot >> 1) - 6, y0 + h - 8, 3, 2, c1); R(cx + (wBot >> 1) + 3, y0 + h - 8, 3, 2, c1);
+      R(cx - (wBot >> 1) - 2, y0 + h, wBot + 4, 2, '#22262e'); for (let x = cx - (wBot >> 1); x < cx + (wBot >> 1); x += 5) R(x, y0 + h - 1, 3, 2, '#8a8e98'); };
+    // 기와 담(낮다 — 성벽이 아니라 관아 담)
+    for (const [x0, x1] of [[0, 62], [178, 240]]){ R(x0, 92, x1 - x0, 24, '#e6dfcc'); R(x0, 106, x1 - x0, 10, '#8a8478'); for (let x = x0; x < x1; x += 7) R(x, 106, 1, 10, '#6a665e'); R(x0, 86, x1 - x0, 6, '#3a3e48'); R(x0, 86, x1 - x0, 1, '#5a5e68'); for (let x = x0 + 2; x < x1; x += 4) R(x, 88, 1, 4, '#2a2e38'); for (let x = x0 + 12; x < x1 - 8; x += 22) R(x, 94, 1, 12, '#cfc7b0'); }
+    // 문루 1층: 석축 · 기둥 · 대문
+    R(60, 112, 120, 5, '#9a9484'); R(56, 116, 128, 3, '#8a8474');
+    R(64, 70, 112, 44, '#d8cfb6'); for (const x of [64, 82, 106, 130, 152, 170]) R(x, 68, 6, 46, '#8a2e28');
+    R(64, 70, 112, 3, '#2a6a5a'); R(64, 73, 112, 2, '#c8382f'); R(64, 75, 112, 1, '#d8c070');
+    R(88, 78, 64, 38, '#3a1e14'); R(92, 80, 27, 36, '#5a3a28'); R(121, 80, 27, 36, '#5a3a28'); R(119, 78, 2, 38, '#120a06');
+    for (let y = 86; y < 116; y += 10) for (const x of [96, 106, 114, 125, 134, 142]) R(x, y, 2, 2, '#c8a03a');
+    R(92, 92, 56, 2, '#2a2a34'); R(92, 106, 56, 2, '#2a2a34'); R(112, 98, 2, 4, '#8a8a96'); R(126, 98, 2, 4, '#8a8a96');
+    R(115, 95, 10, 4, '#6a4a2e'); R(115, 95, 10, 1, '#8a6a42');   // 문틈으로 보이는 안쪽 빗장
+    R(86, 76, 68, 3, '#6a2420'); R(90, 112, 60, 3, '#d0c8b4'); R(86, 115, 68, 3, '#c0b8a4');
+    // 가운데 처마 · 2층 트인 누각 · 큰 지붕
+    roof(120, 58, 12, 90, 132, '#3c424e', '#4c5260');
+    R(76, 46, 88, 12, '#2c2a36'); for (const x of [78, 104, 132, 158]) R(x, 44, 5, 16, '#8a2e28'); R(76, 54, 88, 2, '#6a2420'); R(76, 44, 88, 2, '#c8382f'); R(80, 48, 80, 6, '#3a3a46');
+    roof(120, 20, 24, 40, 120, '#3c424e', '#4c5260'); R(100, 17, 40, 4, '#2a2e38'); R(94, 14, 5, 5, '#2a2e38'); R(141, 14, 5, 5, '#2a2e38');
+  } else if (key === 'seongmun'){    // 6부: 독뫼산성 성문의 밤(안쪽에서 본 모습) — 안쪽에 가로질러 걸린 빗장, 성문 계단, 횃불, 성벽 위 도깨비불 줄(96~100·104장)
+    for (let y = 0; y < H; y++) R(0, y, W, 1, mix('#070a1c', '#1a2040', y / H));
+    for (let k = 0; k < 40; k++) R((rnd() * W) | 0, (rnd() * 18) | 0, 1, 1, k % 3 ? '#8a98d8' : '#ffffff');
+    for (let x = 0; x < W; x++){ const h2 = 14 + Math.round(Math.sin(x * 0.04 + 1) * 8 + Math.sin(x * 0.13) * 3); R(x, 38 - h2, 1, h2 + 4, '#0e1430'); }
+    R(0, 34, W, 84, '#303650');   // 성벽(안쪽 면)
+    for (let y = 36, r = 0; y < 118; y += 8, r++) for (let x = -(r & 1) * 7; x < W; x += 14){ R(x, y, 13, 7, mix('#323852', '#424a68', rnd())); } for (let y = 35; y < 118; y += 8) R(0, y + 7, W, 1, '#1e2438');
+    for (let x = 4; x < W; x += 14) if (x % 28 === 4) R(x, 22, 10, 13, '#3a4060'); R(0, 34, W, 3, '#4a5274');   // 여장(성가퀴) · 성벽 위 통로
+    for (const x of [18, 54, 86, 150, 190, 226]){ const y = 14 + ((x * 7) % 9); disk(x, y + 3, 9, 'rgba(90,184,255,.10)'); R(x - 1, y, 3, 6, '#5ab8ff'); R(x, y - 3, 1, 4, '#9ae0ff'); R(x - 2, y + 2, 1, 3, '#3a88d8'); R(x + 2, y + 3, 1, 2, '#3a88d8'); }   // 성벽 위 도깨비불 줄
+    for (let y = 46; y < 118; y++){ const half = y < 74 ? Math.round(Math.sqrt(28 * 28 - (74 - y) * (74 - y))) : 28; R(120 - half - 4, y, half * 2 + 8, 1, '#22283e'); }   // 성문 홍예
+    for (let y = 46; y < 118; y++){ const half = y < 74 ? Math.round(Math.sqrt(28 * 28 - (74 - y) * (74 - y))) : 28; R(120 - half, y, half * 2, 1, '#4a3220'); }
+    for (let x = 92; x < 148; x += 7) R(x, 48, 1, 70, '#34220f'); R(119, 46, 2, 72, '#120a06'); R(92, 66, 56, 3, '#2a2a34'); R(92, 100, 56, 3, '#2a2a34'); for (const x of [96, 108, 132, 142]){ R(x, 67, 2, 1, '#8a8a96'); R(x, 101, 2, 1, '#8a8a96'); }
+    disk(112, 90, 2, '#8a8a96'); disk(128, 90, 2, '#8a8a96');
+    R(80, 76, 8, 18, '#3a3a46'); R(152, 76, 8, 18, '#3a3a46'); R(80, 82, 8, 2, '#7a7a88'); R(152, 82, 8, 2, '#7a7a88'); R(80, 88, 8, 2, '#7a7a88'); R(152, 88, 8, 2, '#7a7a88');
+    R(78, 80, 84, 8, '#6a4a2c'); R(78, 80, 84, 2, '#8a6a42'); R(78, 86, 84, 2, '#4a3220'); for (let x = 90; x < 150; x += 17) R(x, 80, 1, 8, '#3a2814');   // 안쪽 빗장(굵은 가로 나무)
+    R(86, 112, 68, 3, '#5a6078'); R(82, 115, 76, 3, '#4a5068'); R(78, 118, 84, 3, '#3e445c');   // 성문 계단
+    for (let i = 0; i < 10; i++) R(198 + i * 4, 114 - i * 7, 42 - i * 4, 7, mix('#4a5068', '#2e3448', i / 10));   // 성벽 위로 오르는 계단
+    for (const tx of [60, 180]){ R(tx - 1, 66, 3, 24, '#3a2a1e'); R(tx - 3, 64, 7, 3, '#2a2a34'); disk(tx, 60, 7, '#ff8a2a'); disk(tx, 58, 5, '#ffc84a'); disk(tx, 56, 2, '#fff2c0'); R(tx - 1, 50, 3, 4, '#ff6a2a');
+      disk(tx, 60, 46, 'rgba(255,140,40,.06)'); disk(tx, 60, 30, 'rgba(255,150,50,.08)'); disk(tx, 62, 18, 'rgba(255,170,70,.12)'); }   // 횃불
+    R(0, 120, W, 40, '#1e2234'); for (let k = 0; k < 40; k++) R((rnd() * W) | 0, 122 + ((rnd() * 36) | 0), 6, 1, '#2a2e44'); for (const tx of [60, 180]) for (let y = 120; y < 150; y++){ const w2 = 24 + (y - 120); R(tx - (w2 >> 1), y, w2, 1, 'rgba(255,150,60,.06)'); }
+  } else if (key === 'seongbyeok'){  // 6부: 무너진 성벽 — 빠진 여장, 녹슨 창 더미, 깨진 비석, 굽은 소나무, 해진 깃발(96~99장)
+    for (let y = 0; y < 110; y++) R(0, y, W, 1, mix('#8a92a8', '#ddd8ce', y / 110));
+    disk(198, 34, 11, '#e6dccc'); disk(198, 34, 8, '#f4ecdc');
+    for (let x = 0; x < W; x++){ const h2 = 26 + Math.round(Math.sin(x * 0.03 + 2) * 12 + Math.sin(x * 0.1) * 4); R(x, 98 - h2, 1, h2 + 6, '#7a8498'); }
+    for (let x = 0; x < W; x++){ const h2 = 12 + Math.round(Math.sin(x * 0.05 + 4) * 7 + Math.sin(x * 0.14) * 2); R(x, 102 - h2, 1, h2 + 4, '#626c80'); }
+    R(0, 116, W, 44, '#7a6e58'); for (let k = 0; k < 44; k++){ const x = (rnd() * W) | 0, y = 118 + ((rnd() * 40) | 0); R(x, y, 4 + ((rnd() * 6) | 0), 2, k % 2 ? '#6a604c' : '#8a7e66'); }
+    // 성벽(가운데가 무너져 내려앉음)
+    const wallTop = x => { const d = Math.abs(x - 126); return d < 30 ? 66 + Math.round((30 - d) / 30 * 34) : 66; };
+    for (let x = 0; x < W; x++) R(x, wallTop(x), 1, 116 - wallTop(x), '#8a8478');
+    for (let y = 70, r = 0; y < 116; y += 8, r++) for (let x = -(r & 1) * 8; x < W; x += 16){ const c1 = mix('#8a8478', '#6a665e', rnd() * 0.9); for (let xx = 0; xx < 15; xx++){ const t2 = Math.max(y, wallTop(x + xx)); if (x + xx >= 0 && x + xx < W && t2 < y + 7) R(x + xx, t2, 1, y + 7 - t2, c1); } }
+    for (let x = 6, k = 0; x < W; x += 16, k++){ const d = Math.abs(x + 5 - 126); if (d < 34) continue; if (k % 5 === 3){ R(x, 60, 10, 6, '#8a8478'); R(x + 2, 58, 4, 2, '#8a8478'); } else R(x, 54, 10, 12, '#9a9488'); }   // 여장(군데군데 빠짐)
+    for (const [x, y, r] of [[104, 104, 7], [114, 108, 9], [126, 106, 10], [138, 108, 8], [148, 104, 6], [120, 100, 5], [134, 100, 5], [96, 110, 5], [156, 110, 5]]){ disk(x, y, r, '#8a8478'); disk(x - 2, y - 2, Math.max(1, r - 4), '#a49e92'); }   // 무너진 돌무더기
+    // 녹슨 창 더미(왼쪽)
+    for (const [x0, x1, y1] of [[16, 30, 64], [22, 38, 62], [30, 42, 66], [12, 24, 70], [36, 48, 70], [26, 34, 60]]){ cutLine(x0, 116, x1, y1, '#6b4a2b', 2); R(x1 - 1, y1 - 7, 3, 8, '#9a5a3a'); R(x1, y1 - 9, 1, 3, '#b87a4a'); }
+    R(8, 108, 44, 8, '#4a3a2a'); R(12, 104, 12, 5, '#8a909c'); R(24, 106, 10, 3, '#9a5a3a');
+    // 해진 깃발
+    R(76, 48, 3, 68, '#5a3e26'); R(78, 50, 24, 28, '#9a4a3a'); R(78, 50, 24, 3, '#6a2a22'); R(78, 75, 24, 3, '#6a2a22'); disk(90, 63, 5, '#d8b050'); disk(90, 63, 3, '#9a4a3a');
+    for (const [x, w2, h2] of [[80, 4, 7], [86, 3, 10], [93, 5, 6], [99, 3, 9]]) R(x, 78, w2, h2, '#9a4a3a'); for (const x of [84, 90, 97]) R(x, 75, 3, 5, '#cfc9bd'); R(100, 56, 3, 12, '#cfc9bd'); R(78, 56, 3, 6, '#cfc9bd');
+    // 깨진 비석
+    R(186, 74, 16, 42, '#9a968c'); R(186, 74, 16, 3, '#aaa69c'); for (let i = 0; i < 8; i++) R(186 + i * 2, 66 + Math.round(Math.abs(i - 3) * 2.6), 2, 10, '#9a968c');
+    R(190, 84, 8, 1, '#7a766c'); R(190, 88, 6, 1, '#7a766c'); R(190, 92, 8, 1, '#7a766c'); cutLine(194, 78, 190, 104, '#5a564e'); cutLine(190, 104, 196, 112, '#5a564e');
+    R(204, 106, 16, 10, '#8a867c'); R(206, 108, 8, 1, '#6a665c'); R(184, 114, 20, 3, '#6a665c');
+    // 굽은 소나무
+    for (let i = 0; i < 46; i++){ const x = 222 + Math.round(Math.sin(i * 0.13) * 9) - Math.round(i * 0.22), y = 116 - i * 2; R(x, y, 5 - (i > 30 ? 1 : 0), 3, i % 5 ? '#4a3626' : '#3a2a1e'); }
+    cutLine(214, 54, 200, 48, '#4a3626', 3); cutLine(216, 64, 232, 56, '#4a3626', 3);
+    for (const [x, y, w2] of [[212, 48, 22], [196, 46, 18], [226, 54, 22], [214, 36, 20], [236, 50, 12]]){ for (let j = 0; j < 7; j++) R(x - ((w2 - j * 2) >> 1), y - 3 + j, w2 - j * 2, 1, j < 3 ? '#2f4a38' : '#233a2c'); }
+  } else if (key === 'bonghwa'){     // 6부: 눈벌 진보의 봉화대 — 눈 덮인 목책, 돌 봉화대(연기 나는 구멍 하나), 눈 더미, 작은 초소(100~102장)
+    for (let y = 0; y < 110; y++) R(0, y, W, 1, mix('#9fb0c4', '#e4ebf2', y / 110));
+    for (let x = 0; x < W; x++){ const h2 = 30 + Math.round(Math.sin(x * 0.028 + 1) * 14 + Math.sin(x * 0.1) * 5); R(x, 100 - h2, 1, h2 + 6, '#dfe7ef'); if (h2 > 36 && x % 7 < 3) R(x, 100 - h2 + 8, 1, 14, '#b8c4d4'); }
+    R(0, 104, W, 56, '#eef3f9'); for (let k = 0; k < 16; k++){ const x = (rnd() * W) | 0, y = 108 + ((rnd() * 44) | 0), w2 = 24 + ((rnd() * 30) | 0); R(x, y, w2, 2, '#d8e2ee'); R(x + 3, y - 1, w2 - 8, 1, '#ffffff'); }
+    // 눈 덮인 목책
+    R(0, 92, W, 2, '#4a3a28'); R(0, 90, W, 2, '#f0f4fa');
+    for (let x = 0; x < W; x += 7){ const hh = 24 + ((x * 5) % 5); R(x, 112 - hh, 5, hh, '#6a5238'); R(x + 3, 112 - hh, 2, hh, '#4e3c28'); R(x - 1, 109 - hh, 7, 3, '#f8fbff'); R(x, 107 - hh, 5, 2, '#f8fbff'); }
+    R(0, 108, W, 5, '#e2eaf4');
+    // 돌 봉화대
+    for (let y = 62; y < 116; y++){ const half = 17 + Math.round((y - 62) * 0.13); R(200 - half, y, half * 2, 1, ((y - 62) >> 3) & 1 ? '#8a8e9a' : '#7e828e'); }
+    for (let y = 62; y < 116; y += 7){ R(176, y, 48, 1, '#5a5e6a'); for (let x = 180 + (((y - 62) / 7) & 1) * 6; x < 222; x += 12) R(x, y, 1, 7, '#5a5e6a'); }
+    R(180, 58, 40, 6, '#7a7e8a'); R(178, 56, 44, 3, '#f4f8fc'); R(192, 52, 16, 6, '#1a1a22'); R(194, 55, 12, 3, '#5a2a1a'); R(197, 56, 6, 2, '#ff7a2a'); R(176, 112, 48, 4, '#f4f8fc');
+    for (const [x, y, r, a] of [[200, 46, 4, '.75'], [204, 38, 5, '.65'], [210, 29, 6, '.55'], [218, 20, 7, '.45'], [228, 12, 8, '.35']]) disk(x, y, r, `rgba(122,126,138,${a})`);   // 연기 한 줄기
+    // 작은 초소
+    R(14, 92, 40, 24, '#8a6a46'); for (let x = 14; x < 54; x += 6) R(x, 92, 1, 24, '#6a4e30'); R(28, 100, 12, 16, '#3a2a1e'); R(44, 98, 7, 7, '#e8c88a'); R(44, 98, 7, 1, '#5a4028'); R(47, 98, 1, 7, '#5a4028');
+    for (let i = 0; i < 16; i++){ const half = 14 + i * 1.7; R(Math.round(34 - half), 78 + i, Math.round(half * 2), 1, i % 3 ? '#c8b078' : '#b89a58'); } R(8, 92, 52, 3, '#9a7a3a'); R(8, 74, 52, 5, '#f8fbff'); R(14, 76, 40, 4, '#e6eef8');
+    for (const [x, y, w2, h2] of [[0, 110, 60, 8], [150, 112, 70, 8], [86, 114, 50, 6], [216, 108, 40, 8]]) for (let i = 0; i < h2; i++){ const ww = Math.round(w2 * Math.sqrt(1 - Math.pow((h2 - 1 - i) / h2, 2))); R(x + ((w2 - ww) >> 1), y + i, ww, 1, i < 3 ? '#ffffff' : '#e8eff8'); }
+    for (let k = 0; k < 50; k++) R((rnd() * W) | 0, (rnd() * 100) | 0, 1, 1, '#ffffff');
+  } else if (key === 'gunjeok'){     // 6부: 군적(군적 장부를 펼친 화면) — 가득 펼친 낡은 두 쪽, 읽히지 않는 세로 먹줄, 맨 끝 여백의 작은 글씨 한 줄 자리, 언 손의 그림자(100·102·104장)
+    R(0, 0, W, H, '#14111a'); for (let y = 0; y < H; y += 6) R(0, y, W, 1, '#1c1822');
+    R(10, 12, 224, 120, '#0a080e');
+    for (const [x0, left] of [[12, true], [120, false]]){
+      R(x0, 8, 108, 120, '#d9c9a0');
+      for (let i = 0; i < 16; i++) R(left ? x0 + 107 - i : x0 + i, 8, 1, 120, mix('#d9c9a0', '#9a8458', 0.55 * (1 - i / 16)));
+      for (let k = 0; k < 9; k++){ const x = (x0 + 6 + rnd() * 96) | 0, y = 12 + ((rnd() * 108) | 0); disk(x, y, 3 + ((rnd() * 5) | 0), 'rgba(150,120,70,.16)'); }
+      for (let c = 0; c < 8; c++){ const x = left ? x0 + 12 + c * 11 : x0 + 14 + c * 11; R(x - 5, 12, 1, 112, 'rgba(184,120,90,.45)');
+        let y = 16 + ((rnd() * 8) | 0); while (y < 118){ const len = 3 + ((rnd() * 9) | 0); R(x - 1, y, 1 + (rnd() < 0.35 ? 1 : 0), len, '#3e3226'); y += len + 1 + ((rnd() * 3) | 0); } }
+      R(x0, 8, 108, 2, '#a89468'); R(x0, 126, 108, 2, '#a89468');
+    }
+    R(119, 8, 2, 120, '#6a5a38'); for (const [x, y] of [[40, 20], [96, 14], [150, 30], [200, 18]]) R(x, y, 8, 8, '#a83a2a');   // 붉은 도장
+    for (let y = 70; y < 114; y += 5){ R(212, y, 1, 3, '#241a12'); R(214, y + 1, 1, 2, '#241a12'); }   // 맨 끝 여백의 작은 글씨 한 줄(다른 줄보다 가늘고 진함)
+    R(208, 66, 10, 1, 'rgba(60,40,24,.4)');
+    // 언 손 그림자(푸르스름한 그림자가 책 위를 덮는다)
+    { const G0 = G, hc = document.createElement('canvas'); hc.width = W; hc.height = H; G = hc.getContext('2d');
+      R(22, 130, 36, 30, '#1a2a44'); for (let i = 0; i < 30; i++) R(20 + Math.round(Math.sin(i * 0.09) * 3), 100 + i, 42 - Math.round(i * 0.3), 1, '#1a2a44');
+      for (const [x1, y1, x2, y2, t] of [[28, 102, 24, 78, 6], [38, 100, 40, 70, 7], [48, 102, 56, 74, 7], [56, 108, 70, 90, 6], [20, 120, 8, 106, 6]]) cutLine(x1, y1, x2, y2, '#1a2a44', t);
+      G = G0; G.globalAlpha = 0.5; G.drawImage(hc, 0, 0); G.globalAlpha = 1; }
+    for (const [x, y] of [[24, 76], [40, 68], [56, 72], [70, 88], [8, 104], [34, 80], [47, 78]]) R(x, y, 1, 1, '#bfe4ff');   // 언 손끝의 성에
+    R(0, 148, W, 12, '#0e0c14');
+  } else if (key === 'yeodan' || key === 'yeodan_sun'){   // 6부: 여단(고을 바깥 한적한 곳의 네모난 제단) 새벽 — 낮은 네모 단 + 둘레 담 + 제물상 + 등롱(103·104장). yeodan_sun은 끝 컷용 햇빛 드는 판
+    const SUN = key === 'yeodan_sun', pk = (d, s) => SUN ? s : d;
+    for (let y = 0; y < 104; y++) R(0, y, W, 1, SUN ? mix('#8ab4e0', '#ffe8b8', y / 104) : mix('#5e687e', '#e4c4a4', Math.pow(y / 104, 1.4)));
+    if (SUN){ disk(186, 92, 18, 'rgba(255,248,214,.5)'); disk(186, 92, 12, '#fff6d0'); for (let i = 0; i < 6; i++){ const tx = 56 + i * 24; for (let y = 92; y < H; y++) R(Math.round(186 + (tx - 186) * (y - 92) / 68) - 3, y, 6, 1, 'rgba(255,240,190,.09)'); } }
+    for (let x = 0; x < W; x++){ const h2 = 16 + Math.round(Math.sin(x * 0.03 + 3) * 8 + Math.sin(x * 0.1) * 3); R(x, 98 - h2, 1, h2 + 6, pk('#4a5060', '#6a8a6a')); }
+    for (let y = 92; y < 104; y++) R(0, y, W, 1, pk('rgba(220,214,220,.16)', 'rgba(255,250,230,.22)'));
+    R(0, 104, W, 56, pk('#8a8678', '#b8aa84')); for (let k = 0; k < 40; k++){ const x = (rnd() * W) | 0, y = 108 + ((rnd() * 48) | 0); R(x, y, 5 + ((rnd() * 6) | 0), 1, pk('#76726a', '#9a8e6a')); if (k % 4 === 0){ R(x, y - 3, 1, 3, pk('#6a6a52', '#7a8a52')); R(x + 2, y - 2, 1, 2, pk('#6a6a52', '#7a8a52')); } }
+    // 둘레 담: 뒤쪽 담 + 양옆으로 앞(보는 쪽)을 향해 낮아지며 이어지는 담(원근 — 열마다 위·아래 높이를 정해 그린다)
+    R(48, 82, 144, 12, pk('#7a766c', '#a49a82')); R(46, 80, 148, 3, pk('#9a968a', '#c8bea2')); for (let x = 50; x < 190; x += 12) R(x, 84, 1, 10, pk('#5a564e', '#7a6e56'));
+    for (let x = 12; x < 48; x++){ const t0 = 80 + Math.round((48 - x) * 0.55), hh = 14 + Math.round((48 - x) * 0.1);
+      R(x, t0, 1, 2, pk('#9a968a', '#c8bea2')); R(x, t0 + 2, 1, hh - 2, pk('#7a766c', '#a49a82')); if ((x & 7) === 0) R(x, t0 + 3, 1, hh - 3, pk('#5a564e', '#7a6e56'));
+      const xr = 239 - x; R(xr, t0, 1, 2, pk('#9a968a', '#c8bea2')); R(xr, t0 + 2, 1, hh - 2, pk('#6e6a60', '#948a72')); if ((x & 7) === 0) R(xr, t0 + 3, 1, hh - 3, pk('#5a564e', '#7a6e56')); }
+    // 낮은 네모 단(윗면 + 앞면 + 계단). 윗면은 뒤로 갈수록 좁아지고, 돌 이음매 선이 멀리 한 점으로 모인다
+    for (let y = 96; y < 116; y++){ const k = (y - 96) / 20, w2 = Math.round(120 + k * 48); R(120 - (w2 >> 1), y, w2, 1, mix(pk('#aaa598', '#d4c8a6'), pk('#b8b3a6', '#e0d4b2'), k)); }
+    for (const yy of [102, 108, 113]){ const k = (yy - 96) / 20, w2 = Math.round(120 + k * 48); R(120 - (w2 >> 1), yy, w2, 1, pk('rgba(70,66,58,.28)', 'rgba(110,98,70,.3)')); }
+    for (let i = -4; i <= 4; i++) for (let y = 96; y < 116; y++){ const k = (y - 96) / 20; R(Math.round(120 + i * (14 + k * 8)), y, 1, 1, pk('rgba(70,66,58,.22)', 'rgba(110,98,70,.24)')); }
+    R(36, 116, 168, 8, pk('#8a8578', '#b0a482')); R(36, 116, 168, 1, pk('#a8a396', '#d0c4a0')); for (let x = 36; x < 204; x += 14) R(x, 117, 1, 7, pk('#6a665c', '#8a7e5e'));
+    R(96, 124, 48, 4, pk('#8a8578', '#b0a482')); R(96, 124, 48, 1, pk('#a8a396', '#d0c4a0')); R(104, 128, 32, 4, pk('#7a766c', '#a09470')); R(104, 128, 32, 1, pk('#9a968a', '#c4b894'));
+    // 제물상(단 윗면 위, 뒤쪽 가운데 — 상 그림자 + 상다리 + 접시 넷 + 촛불)
+    R(98, 108, 44, 2, pk('rgba(60,56,48,.35)', 'rgba(90,76,50,.35)'));
+    R(100, 100, 40, 3, pk('#4a3828', '#6a4e34')); R(100, 100, 40, 1, pk('#6a5240', '#8a6a48')); R(102, 103, 2, 7, pk('#3a2a1e', '#5a4028')); R(136, 103, 2, 7, pk('#3a2a1e', '#5a4028'));
+    for (const [x, c] of [[106, '#e8e0d0'], [114, '#d8c8a8'], [122, '#e8e0d0'], [130, '#c8b898']]){ R(x, 95, 6, 3, c); R(x + 1, 92, 4, 3, mix(c, '#ffffff', 0.4)); }
+    R(119, 85, 2, 8, pk('#c8c0a8', '#e8e0c8')); R(119, 83, 2, 2, pk('#ffb84a', '#ffe08a'));
+    // 등롱(기둥 위)
+    R(60, 66, 3, 30, pk('#3a2c20', '#5a4028')); R(54, 58, 15, 4, pk('#2a2018', '#4a3420')); R(56, 62, 11, 14, pk('#e8a040', '#f0c070')); R(56, 62, 11, 2, '#6a3a1c'); R(56, 74, 11, 2, '#6a3a1c'); R(60, 65, 3, 8, pk('#ffe08a', '#fff2c0'));
+    if (!SUN){ disk(61, 69, 26, 'rgba(255,196,110,.07)'); disk(61, 69, 16, 'rgba(255,196,110,.10)'); }
   } else { R(0, 0, W, H, '#101420'); }
   cutBgCache.set(key, c);
   return c;
@@ -18967,7 +19328,7 @@ function renderCut(){
     const k2 = Math.max(0, Math.min(1, (c.t - a.delay) / 0.9)), walking = k2 < 1;
     const x = a.x0 + (a.x - a.x0) * (1 - Math.pow(1 - k2, 2));
     const f = walking ? (Math.floor(c.t * 8) % 2 ? 1 : 2) : 0;
-    const talk = c.speaker === a.k && !c.waitShot;
+    const talk = (c.speaker === a.k || (CAST[a.k] && CAST[a.k].of === c.speaker)) && !c.waitShot;   // of: 같은 사람의 변형 그림(makoe_band 등)
     const fs = talk ? cutFaceStr(c) : '';
     (c.faces || (c.faces = {}))[a.k] = fs;   // 점검용 기록
     const spr = castSprite(a.k, f, a.dir, fs);
@@ -19712,7 +20073,8 @@ const GWON_RECAP = [
 const GWON_Q = Object.assign({}, GWON_P1, GWON_P2, GWON_P3);
 const GWON_OPEN = Object.assign({}, GWON_OPEN_P2, GWON_OPEN_P3);
 // 길 표시 맞추기: 컷·대사의 'ju'(주먹)·'bal'(발)은 권사가 그 길일 때만(길을 고르기 전이면 둘 다), 직업 키는 그 직업만
-const cutMine = m => !m || m === S.cls || (S.cls === 'gwon' && (m === 'ju' || m === 'bal') && (!S.gwonBr || S.gwonBr === (m === 'ju' ? 1 : 2)));
+// '!gwon'은 권사가 아닐 때만 보이는 글(6부 「빈주먹」 이야기: 권사는 같은 자리에 권사용 글이 따로 있다). 대사 줄은 셋째 칸, 컷은 다섯째 칸에 둔다
+const cutMine = m => !m || m === S.cls || (m === '!gwon' && S.cls !== 'gwon') || (S.cls === 'gwon' && (m === 'ju' || m === 'bal') && (!S.gwonBr || S.gwonBr === (m === 'ju' ? 1 : 2)));
 const gwKey = () => S.cls === 'gwon' && S.gwonBr ? (S.gwonBr === 2 ? 'bal' : 'ju') : null;
 // 이야기 퀘스트(권사면 바꾼 글·연출) · 장 여는 연출 · 프롤로그
 function storyQ(i){
@@ -24960,6 +25322,7 @@ if (location.search.indexOf('simtest') >= 0){
   Object.assign(window.__game, {cleanLook, lookPreview, heroFace, setDrawMode, openLookEditor, defaultLook});   // 남·여 모습·표정 시험
   Object.assign(window.__game, {FIELD_LATE, fieldLateK, fieldLateMob, killMob, isGateStage, mExp, gainExp, GEM_DROP, MOB_GEAR});   // 끝없는 신화 잡몹 시험
   Object.assign(window.__game, {SUMI_W, SUMI_CAP, inSumiUp, PART5_END, part5Done, LAND_END, landDone, ENDLESS_W, MYTH_SV, SV_END, svEndMove, mythDone, trialOpen, transRaidOpen, towerCap, claimMain});   // 6부 틀 ① 시험: 「마지막 땅」 정리·이야기 판 10·끝없는 신화 횟수(quest.myth)
+  Object.assign(window.__game, {WHO, GUARD, MOB_HD, castProp});   // 6부 연출용 그림 ① 시험: 말한 사람 표·몬스터 그림 목록(점검 도구 tools/check_part6_cuts.py)
 }
 
 const hot = window.claude && window.claude.hot;

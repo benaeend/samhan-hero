@@ -3787,6 +3787,44 @@ async def main():
             await wp.wait_for_timeout(1500)
             await wp.screenshot(path=str(OUT / shot))
             await wp.evaluate("() => { const G = window.__game; let g = 0; while (G.cut && g++ < 200) document.getElementById('cut').click(); G.quiet = true; }")
+        # 9-24c) 6부 연출용 그림 ①: 직업 표시 '!gwon'(권사가 아닐 때만 보임) · 새 연출 배경 열 · 새 인물 여덟(+우막쇠 변형 셋) · 새 말한 사람 표. 기존 표시('gwon'·'ju'·'bal'·직업 키)는 그대로
+        p6 = await wp.evaluate(r"""() => { const G = window.__game, S = G.S, out = {}, cls0 = S.cls, br0 = S.gwonBr; G.quiet = true;
+  // ① cutMine: 줄(셋째 칸)·컷(다섯째 칸)에 '!gwon'을 적으면 권사에게만 숨고, 다른 직업(과 직업 키 없음)에게는 그대로 보인다
+  const m = {}; for (const c of ['musa', 'sulsa', 'gwon']){ S.cls = c; S.gwonBr = 1; m[c] = [G.cutMine('!gwon'), G.cutMine('gwon'), G.cutMine('ju'), G.cutMine('bal'), G.cutMine(undefined), G.cutMine('musa'), G.cutMine('sulsa')]; }
+  S.cls = 'gwon'; S.gwonBr = 0; m.gwon0 = [G.cutMine('!gwon'), G.cutMine('gwon'), G.cutMine('ju'), G.cutMine('bal')]; out.cm = m;
+  // ② 실제 연출: 대사 줄과 컷 둘 다 걸러지는지(권사는 'gwon' 줄만 · 그 밖에는 '!gwon' 줄만, 컷 하나는 권사에게만 빠짐)
+  const lines = [['나', '권사 아님', '!gwon'], ['나', '권사만', 'gwon'], ['나', '모두']], shots = [['village', 'hero', '', lines, '!gwon'], ['village', 'hero', '', lines]];
+  const play = c => { S.cls = c; S.gwonBr = 1; G.quiet = false; const ok = G.playCut(shots, {}); const r = {ok, n:G.cut ? G.cut.shots.length : 0, lines:G.cut ? G.cut.lines.map(l => l[1]).join('|') : ''}; let g = 0; while (G.cut && g++ < 200) document.getElementById('cut').click(); G.quiet = true; return r; };
+  out.play = {musa:play('musa'), gwon:play('gwon')};
+  S.cls = cls0; S.gwonBr = br0;
+  // ③ 새 연출 배경: 그려지고(바탕 단색 #101420이 아님) 서로 달라야 한다
+  const BG = ['gogae', 'jumak', 'jumak_n', 'gwanamun', 'seongmun', 'seongbyeok', 'bonghwa', 'gunjeok', 'yeodan', 'yeodan_sun'], bgs = {}, urls = new Set();
+  for (const k of BG){ const c = G.cutBg(k), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, set = new Set(); let same = 0;
+    for (let i = 0; i < d.length; i += 4){ if (d[i] === 16 && d[i + 1] === 20 && d[i + 2] === 32) same++; set.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); }
+    bgs[k] = [c.width, c.height, set.size, same === d.length / 4]; urls.add(c.toDataURL()); }
+  out.bgs = bgs; out.bgDistinct = urls.size; out.bgFallback = G.cutBg('no_such_bg_zz').toDataURL() === G.cutBg('no_such_bg_yy').toDataURL();
+  // ④ 새 인물: 여덟 + 우막쇠 변형 다섯(손목 띠·펴진 손·도끼·띠+도끼·펴진 손+도끼) — 그려지고 모두 다른 그림이어야 한다
+  const CS = ['makoe', 'makoe_band', 'makoe_open', 'makoe_axe', 'makoe_band_axe', 'makoe_open_axe', 'eopdong', 'eopdong_a', 'baekcho', 'boknam', 'yungam', 'seolmae', 'deokdol'], cu = new Set(); out.cast = {};
+  for (const k of CS){ let sp = null; try { sp = G.castSprite(k, 0, 'right'); } catch (e){ out.cast[k] = e.message; continue; } out.cast[k] = sp && sp.sp ? sp.sp.width + 'x' + sp.sp.height : null; if (sp && sp.sp) cu.add(sp.sp.toDataURL()); }
+  out.castDistinct = cu.size; out.castWalk = CS.every(k => { const a = G.castSprite(k, 1, 'right').sp.toDataURL(), b = G.castSprite(k, 2, 'right').sp.toDataURL(); return a.length > 500 && b.length > 500; });
+  out.of = ['makoe_band', 'makoe_open', 'makoe_axe', 'makoe_band_axe', 'makoe_open_axe'].map(k => G.CAST[k].of);
+  // ⑤ 새 말한 사람 표: 모두 그릴 수 있는 인물에 이어지고, 몬스터 그림이 아직 없는 것은 알려진 둘(손님·무주)뿐이다
+  const NAMES = ['늙은이', '우막쇠', '솔방울', '그림자', '그림자 속 목소리', '업동', '백초 할미', '복남', '윤 현감', '강설매', '덕돌', '고갯마루 객귀 대장', '마른 자취', '손님', '성 안의 목소리', '성문 밖의 목소리', '녹슨 창잡이', '옛 동무의 넋', '불가사리', '창귀', '무주'];
+  out.who = {}; out.whoNoArt = [];
+  for (const n of NAMES){ const v = G.WHO[n]; out.who[n] = v || null; if (!v) continue; if (v.startsWith('m:')){ if (!G.MOB_HD[v.split(':')[1]]) out.whoNoArt.push(v.split(':')[1]); } else if (!G.CAST[v] && !G.GUARD[v.replace(/^g:/, '')]) out.whoNoArt.push('?' + v); }
+  out.whoSame = [G.WHO['우막쇠'] === G.WHO['늙은이'], G.WHO['그림자'] === G.WHO['솔방울']];
+  return out; }""")
+        c6 = p6['cm']
+        check(c6['musa'] == [True, False, False, False, True, True, False] and c6['sulsa'] == [True, False, False, False, True, False, True] and c6['gwon'] == [False, True, True, False, True, False, False] and c6['gwon0'] == [False, True, True, True],
+              f"직업 표시 '!gwon': 권사가 아닌 직업에게만 보이고 권사에게는 숨는다 · 기존 'gwon'·'ju'·'bal'·직업 키·표시 없음은 그대로 {c6}")
+        check(p6['play']['musa']['ok'] and p6['play']['gwon']['ok'] and p6['play']['musa']['n'] == 2 and p6['play']['gwon']['n'] == 1 and p6['play']['musa']['lines'] == '권사 아님|모두' and p6['play']['gwon']['lines'] == '권사만|모두',
+              f"실제 연출에서 '!gwon' 대사 줄·컷이 걸러진다(권사 아닌 용사: 컷 2·「권사 아님|모두」 / 권사: 컷 1·「권사만|모두」) {p6['play']}")
+        check(all(v[3] is False and v[2] > 40 and v[0] == 240 and v[1] == 160 for v in p6['bgs'].values()) and p6['bgDistinct'] == 10 and p6['bgFallback'],
+              f"6부 새 연출 배경 열(+여단 햇빛판)이 모두 그려지고(단색 바탕이 아님·색 40가지 넘음) 서로 다른 그림이며, 없는 배경은 단색 바탕 그대로 {p6['bgs']} {p6['bgDistinct']}")
+        check(all(v for v in p6['cast'].values()) and p6['castDistinct'] == 13 and p6['castWalk'] and p6['of'] == ['makoe'] * 5,
+              f"6부 새 인물 여덟(+우막쇠 변형 다섯)이 모두 그려지고 서로 다른 그림이며 걷는 그림도 있다 {p6['cast']} {p6['castDistinct']} {p6['of']}")
+        check(all(p6['who'].values()) and all(p6['whoSame']) and sorted(p6['whoNoArt']) == ['muju', 'sonnim'],
+              f"6부 말한 사람 표 21개가 모두 인물에 이어지고, 몬스터 그림이 아직 없는 것은 알려진 둘(손님·무주)뿐이다 {p6['whoNoArt']} {[k for k, v in p6['who'].items() if not v]}")
         await ctxW.close()
 
         # 9-19) 물의 신화 8단계: 새 직업으로 처음부터 — 캐릭터 만들기 창(여섯 직업)에서 궁사·창객을 골라 만들고 마을 어귀에서 사냥한다. 만든 계정은 그 직업을 연 것으로 친다
