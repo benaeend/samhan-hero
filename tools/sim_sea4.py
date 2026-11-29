@@ -1,12 +1,14 @@
 """4부 바다 진행 시뮬(물의 신화 5·7단계): 바다 하나를 처음부터 그 바다 이야기 끝까지 돌리고 이정표 표를 찍는다.
 
-사용: python3 tools/sim_sea4.py <직업: musa|jagaek|sulsa|doin> [최대 시간=40] [덮어쓰기 JSON] [출발점: end|sea1|sea2|sea3|ind1|ind2|ind3 (기본 end)]
+사용: python3 tools/sim_sea4.py <직업: musa|jagaek|sulsa|doin|gungsa|changgaek> [최대 시간=40] [덮어쓰기 JSON] [출발점: end|sea1|sea2|sea3|ind1|ind2|ind3 (기본 end)]
 - 출발점 end = docs/patch-sea/sim/save_<직업>_end.json(3부 끝) → 동해(46~52장)를 돌리고 save_<직업>_sea1.json 을 남긴다.
   sea1 → 남쪽 바다(53~59장) → save_<직업>_sea2.json, sea2 → 깊은 바다(60~67장) → save_<직업>_sea3.json(4부 끝, 5부 시뮬·바다 진 기준의 출발점).
   ind3(수미산 끝 저장) → 6부 첫 땅 버들골(91~95장) → save_<직업>_p6a.json (2026-11-29).
 - 덮어쓰기 예: '{"over":{"SEA2.e0":160,"EXP_K.6":0.03,"gateOff":true}}' — 빌드 없이 수치를 바꿔 본다(tools/test_game.py SIM의 opts). "nosave":true 면 저장을 남기지 않는다.
   "from":"<저장 파일>" 이면 그 저장에서 시작한다(「4부부터 시작」 캐릭터의 진행을 볼 때 — 저장은 남기지 않음).
 - "saveas":"<글자>" 면 끝 저장을 save_<직업>_<OUT>_<글자>.json 으로 남긴다("from"과 함께 써도) — 9-3(레벨 문 수련)을 켠 채 이어 돌릴 때. "nolg":true 면 9-3 새 요소를 시뮬에서 끈다.
+- 이야기가 끝난 저장의 「문 없이 2시간 한계」(다음 땅 세기 정하기, 땅 표가 아직 없을 때의 임시 방법 — 2026-11-30 버들골 p6a): '{"from":"docs/patch-sea/sim/save_<직업>_p6a.json","stopQ":99999,"nosave":true,"over":{"gateOff":true,"FIELD_LATE.k":1}}' ind3 로 2시간 돌려 끝 단계를 보고
+  e = CONT[11].e0 + r×(단계−1). gateOff는 반드시 over 안에(바깥에 두면 안 먹음), FIELD_LATE.k 1은 이야기를 마친 땅의 끝없는 신화 잡몹 덜기(체력 1/5)를 꺼서 한계가 부풀지 않게.
 - 빌드된 index.html 을 쓴다(먼저 python3 tools/build.py). 40시간에 실제 2~3분, 코어 하나.
 """
 import asyncio

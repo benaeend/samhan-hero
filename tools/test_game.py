@@ -67,7 +67,7 @@ SIM = r"""
   const QR = () => { if (opts.refslow) return null; const q = G.MAIN_Q[G.S.quest.main]; if (!q || (q.k !== 'refineW' && q.k !== 'refineA')) return null; const sl = q.k === 'refineW' ? 'weapon' : 'armor'; return G.questCur(q) < q.n ? sl : null; };
   const tank = [], tseen = new Set(), wsnap = new Set();   // opts.tanklog: 세계·단계에 처음 닿을 때의 버티는 힘
   const mark = (k, t) => { if (!(k in first)) first[k] = Math.round(t / 60); };
-  const raids = []; let rl = null;   // opts.raidlog: 레이드마다 걸린 시간·이김·초각성 한 방이 보스 체력의 몇 %
+  const raids = []; let rl = null;   // opts.raidlog: 레이드마다 걸린 시간·이김·초각성 한 방이 보스 체력의 몇 % (입문 레이드는 rec.raids에 안 세어져서 e0=입문 승수로도 이김을 봄 — 2026-11-30, 예전엔 늘 「패」로 찍혔음)
   for (let i = 1; i <= steps; i++) {
     const g0 = G.S.gold, e0 = G.S.gems, gr0 = G.S.grudge || 0, pc0 = G.S.mount.piece;
     G.update(dt); G.addTime(dt * 1000);
@@ -75,9 +75,9 @@ SIM = r"""
     goldIn += Math.max(0, G.S.gold - g0); gemIn += Math.max(0, G.S.gems - e0);
     const t = i * dt;
     if (opts.raidlog) {
-      if (G.raid && !rl) { const I = G.raid.info, B = G.raid.boss, C = G.CLASSES[G.S.cls]; rl = {t0:t, k:I.key || (I.tb ? 'tb' : I.dboss ? 'db' : I.vault ? 'vault' : I.dummy ? 'dummy' : I.job ? 'job' : 'x'), ref:I.ref, w:G.S.world, lv:G.S.level, st:G.S.maxStage, n0:G.S.rec.raids, jt:I.job || 0,
+      if (G.raid && !rl) { const I = G.raid.info, B = G.raid.boss, C = G.CLASSES[G.S.cls]; rl = {t0:t, k:I.key || (I.tb ? 'tb' : I.dboss ? 'db' : I.vault ? 'vault' : I.dummy ? 'dummy' : I.job ? 'job' : 'x'), ref:I.ref, w:G.S.world, lv:G.S.level, st:G.S.maxStage, n0:G.S.rec.raids, e0:(G.entrySt ? (G.entrySt().wins || 0) : 0), jt:I.job || 0,
         awk:G.S.awaken ? Math.round(G.realDps() * (G.S.job >= 4 ? G.AWAKEN_SEC4 : G.AWAKEN_SEC) / B.maxHp * 100) : 0}; }
-      else if (!G.raid && rl) { raids.push(Object.assign(rl, {dur:Math.round(t - rl.t0), win:rl.jt ? G.S.job >= rl.jt || !!G.jobChain : G.S.rec.raids > rl.n0})); rl = null; }
+      else if (!G.raid && rl) { raids.push(Object.assign(rl, {dur:Math.round(t - rl.t0), win:rl.jt ? G.S.job >= rl.jt || !!G.jobChain : (G.S.rec.raids > rl.n0 || (G.entrySt && (G.entrySt().wins || 0) > rl.e0))})); rl = null; }
     }
     if (t >= nextShop) {
       nextShop = t + 2;
