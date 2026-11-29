@@ -4363,8 +4363,18 @@ const MAIN_Q = [
 const PART1_END = MAIN_Q.findIndex(q => q.ch >= 26);
 const PART2_END = MAIN_Q.findIndex(q => q.ch >= 35), PART3_END = MAIN_Q.findIndex(q => q.ch >= 46), PART4A_END = MAIN_Q.findIndex(q => q.ch >= 53), PART4B_END = MAIN_Q.findIndex(q => q.ch >= 60);
 const PART4_END = MAIN_Q.findIndex(q => q.ch >= 68), PART5A_END = MAIN_Q.findIndex(q => q.ch >= 76), PART5B_END = MAIN_Q.findIndex(q => q.ch >= 83);   // 4부 끝(= 5부 첫 퀘스트 번호) · 란카 길 끝 · 젖의 바다 끝(물의 신화 9단계)
-// 이야기 판(quest.sv): 판마다 그때 들어 있던 이야기 수 — 그 뒤 '끝없는 신화'를 하던 저장은 새로 이어진 첫 퀘스트로 되돌린다. 5 = 3부까지 · 6 = 첫째 바다(52장)까지 · 7 = 둘째 바다(59장)까지 · 8 = 셋째 바다(67장, 4부 끝)까지
-const STORY_SV = 9, SV_END = {5:PART3_END, 6:PART4A_END, 7:PART4B_END, 8:PART4_END};   // 9 = 5부 천축(90장)까지 — 8판(4부 끝) 뒤 '끝없는 신화'를 하던 저장은 68장 첫 퀘스트로   // PART3_END: 3부까지 이야기 수(182) = 4부 첫 퀘스트 번호
+// 5부 끝 번호(= 5부까지의 이야기 수 347 = 6부 첫 퀘스트 번호). 91장 이상 이야기가 아직 없으면 지금 이야기 수 그대로이고, 6부 이야기를 MAIN_Q 끝에 이어 붙여도 이 값은 그대로 347이다(틀 ①, 2026-11-29)
+const PART5_END = (i => i < 0 ? MAIN_Q.length : i)(MAIN_Q.findIndex(q => q.ch >= 91));
+// 이야기 판(quest.sv): 판마다 그때 들어 있던 이야기 수 — 그 뒤 '끝없는 신화'를 하던 저장은 새로 이어진 첫 퀘스트로 되돌린다. 5 = 3부까지 · 6 = 첫째 바다(52장)까지 · 7 = 둘째 바다(59장)까지 · 8 = 셋째 바다(67장, 4부 끝)까지 · 9 = 5부 천축(90장)까지
+const STORY_SV = 10, SV_END = {5:PART3_END, 6:PART4A_END, 7:PART4B_END, 8:PART4_END, 9:PART5_END};   // 10 = 6부가 이어질 자리(틀 ①: 이야기는 그대로, 판 번호만) — 9판(5부 끝) 뒤 '끝없는 신화'를 하던 저장은 91장 첫 퀘스트로 되돌리되 깬 횟수는 quest.myth로 옮겨 이어 센다   // PART3_END: 3부까지 이야기 수(182) = 4부 첫 퀘스트 번호
+const MYTH_SV = 9;   // '끝없는 신화' 깬 횟수를 새 칸(quest.myth)에 옮겨 이어 세는 판(9판부터). 8판 이하는 예전처럼 횟수를 버린다
+// 5판 이상 저장을 지금 판으로 올린다(mergeState·migrateStory가 같이 씀): 옛 판의 끝(SV_END)을 넘어 '끝없는 신화'를 하던 사람은 새로 이어진 첫 퀘스트(옛 판의 끝 번호)로 되돌리고,
+// 9판부터는 넘긴 만큼(= 깬 횟수)을 quest.myth에 옮겨 적어 「끝없는 신화 n」 번호가 이어지게 한다. 아직 새 이야기가 없는 지금(SV_END[9] = 이야기 수)은 번호도 글도 그대로 끝없는 신화에 남는다
+function svEndMove(Q){
+  const e = SV_END[Q.sv], over = Math.floor(+Q.main) - e;
+  if (over > 0){ Q.main = e; if (Q.sv >= MYTH_SV) Q.myth = Math.max(0, Math.floor(+Q.myth) || 0) + over; }
+  Q.sv = STORY_SV;
+}
 const qShots = q => q.cs || (q.c ? [q.c] : []);   // 이야기 퀘스트의 연출 컷들(c 한 컷 · cs 여러 컷)
 //   // 2부까지 이야기 수(145)   // 1부 이야기 수(113)
 // 저승 이야기가 끝나는 곳(히든 퀘스트·두 번째 환생 조건)
@@ -4679,7 +4689,7 @@ function giveGifts(){
     setTimeout(() => { if ($('#modal').hidden) showModal('운영 보상', `<p>${esc(g.why)}${josa(g.why, '으로', '로')} <b>보석 ${fmt(g.gems)}개</b>를 드렸어요. 불편을 드려 죄송해요.</p>`, [{label:'확인', primary:true}]); }, 1500);
   }
 }
-const SAVE_BUILD = 5;   // 저장 판 번호. 아래 staleStop 설명 참고(본 게임 1 → 물의 신화 2: 세계·장비 칸·전직·이야기가 크게 늘어서)
+const SAVE_BUILD = 6;   // 저장 판 번호. 아래 staleStop 설명 참고(본 게임 1 → 물의 신화 2: 세계·장비 칸·전직·이야기가 크게 늘어서 → 6: 6부 틀 ① — 새 땅 저장(세계 11~)을 옛 화면이 이승으로 되돌려 덮지 못하게, 끝없는 신화 횟수 칸 quest.myth)
 const NOTE_VER = '2026-11-27-3', NOTE_KEY = KP + 'samhan-note-seen';
 // 베타 서비스(~2026-11-10)는 총정리 한 묶음으로. 앞으로의 패치는 맨 위에 새 묶음(['#', 날짜 · 제목])으로 더한다(자세한 베타 기록은 docs/beta-update-history.md)
 const NOTES = [
@@ -5544,6 +5554,22 @@ const LV_STORY = 600;   // 수미산 이야기가 끝나는 레벨(그 뒤 700�
 const LV_CAP = [100, 200, 300, 400, 500, 516, 533, 550, 566, 583, 700];    // 이승·저승·천계·부상·곤륜·동해(4부 첫째 바다) 레벨 상한(부상부터는 레벨을 이어 간다). 수미산은 이야기 끝 600 뒤 700까지(만렙 700 패치)
 const WORLD_NAME = ['이승', '저승', '천계', '부상', '곤륜', '동해', '남쪽 바다', '깊은 바다', '란카 길', '젖의 바다', '수미산'];   // 8~10: 5부 천축(물의 신화 9단계)   // 6·7: 4부 둘째·셋째 바다(물의 신화 7단계)
 const WORLD_MAX = LV_CAP.length - 1;   // 지금 게임에 들어 있는 마지막 세계(새 세계를 더하면 LV_CAP·WORLD_NAME·EXP_K·BOSS_K·GATE_MARGIN·STAGE_LV·regionsOf·spanOf·raidAt·mergeState를 함께 늘린다)
+/* ===== 「마지막 땅」을 보는 곳 정리(6부 틀 ①, 2026-11-29) =====
+   WORLD_MAX는 「세계 표(LV_CAP·WORLD_NAME·BOSS_K…)의 길이」라는 뜻으로만 쓴다(mergeState·여정 지도·건너기 카드·순회). 「수미산 이상의 만렙 뒤 놀거리」나 「끝없는 신화를 하는 땅」을 가리킬 때는
+   아래 이름 붙은 값을 쓴다 — 새 땅(11~)을 더해 WORLD_MAX가 자라도 뜻이 안 움직인다(지금 값에서는 모두 예전과 똑같은 결과).
+   · SUMI_W · inSumiUp(w) · SUMI_CAP : 수미산 번호(10) · 「수미산 이상의 땅」 · 수미산 만렙(700). 경지·초월의 조각·초월 레이드·경지 시험·레벨 문의 경지 규칙·탑 501~600층·별호 「하늘 문을 연 자」가 여기에 묶인다
+   · PART5_END · part5Done()           : 5부 끝 번호(이야기 347개) · 「5부 이야기를 마쳤나」(초월의 조각 열림·별호 「끝없는 신화」). 6부 이야기를 MAIN_Q 끝에 붙여도 PART5_END는 그대로(91장 앞 번호)
+   · LAND_END · landDone(w)            : 땅마다 「그 땅 이야기를 마친 번호」(지금은 수미산 줄 하나). 끝없는 신화 사냥터 잡몹 덜기 fieldLateK가 쓴다 — 새 땅(11~)을 더하면 그 땅 이야기가 끝나는 번호 줄을 더한다
+   · ENDLESS_W                         : 끝없는 신화(이야기를 다 깬 뒤 되풀이되는 퀘스트)를 하는 땅 = 지금 수미산(10). 7부 건너편 포구가 생기면 그 세계 번호로 바꾼다(퀘스트 조건 's' + ENDLESS_W, 안내 글의 땅 이름도 함께)
+   · STORY_SV · SV_END · MYTH_SV · quest.myth : 이야기 판 번호(10) · 판마다의 끝 번호 · 끝없는 신화 횟수를 옮겨 세는 판(9) · 끝없는 신화를 깬 횟수(mainQuest가 myth + (main − 이야기 수) + 1번째로 셈)
+   새 땅을 더할 때 이 목록에서 손댈 곳: ① LAND_END에 줄 ② 끝없는 신화를 새 마지막 땅으로 옮기면 ENDLESS_W·안내 글 ③ 이야기를 더하면 STORY_SV +1·SV_END[이전 판] = 이전 부 끝 번호(PART5_END는 그대로) ④ 저장 판 SAVE_BUILD +1
+   ⑤ 위 「세계 표」 줄(WORLD_MAX 옆 주석) ⑥ 땅마다 줄이 따로 필요한 표 — skChCap(S.world >= 10 ? 90)·haetaeRefW(HAETAE.st)·JIN_W·JIN_LAST·RAID_WORLDS·ENTRY_RAIDS·CROSS_QW·IND_CROSS·건너기 카드([8, 9, 10]) */
+const SUMI_W = 10, SUMI_CAP = LV_CAP[SUMI_W];   // 수미산 세계 번호 · 수미산 만렙(700, LV_CAP[10]) — 새 땅이 생겨도 둘 다 안 바뀐다
+const inSumiUp = w => w >= SUMI_W;              // 「수미산 이상의 땅」(수미산·6부 땅·7부 땅)
+const part5Done = () => S.quest.main >= PART5_END;   // 5부 이야기(90장)까지 마쳤나(끝없는 신화·6부 이야기 중이면 모두 true)
+const LAND_END = {[SUMI_W]:PART5_END};          // 땅 번호 → 그 땅 이야기가 끝나는 번호(그 번호에 닿으면 마친 것). 새 땅(11~)을 더하면 줄을 더한다
+const landDone = w => LAND_END[w] != null && S.quest.main >= LAND_END[w];
+const ENDLESS_W = SUMI_W;                       // 끝없는 신화를 하는 땅(지금 수미산)
 const levelCap = () => LV_CAP[S.world] || 100;
 const regionsOf = w => w >= 5 ? SEAS[w].regions : w === 4 ? KUNLUN_REGIONS : w === 3 ? BUSANG_REGIONS : w === 2 ? HEAVEN_REGIONS : w ? HELL_REGIONS : REGIONS;
 const effStage = s => S.world >= 3 ? HEAVEN_OFF + contE(s) : s + (S.world === 2 ? HEAVEN_OFF : S.world ? HELL_OFF : 0);
@@ -5636,7 +5662,7 @@ function defaultState(){
     name:'', look:defaultLook(),
     refine:Object.fromEntries(ALL_SLOTS.map(k => [k, {lv:0, drops:0, t:0, base:0}])),
     pets:{lv:Array(PET_N).fill(0), star:Array(PET_N).fill(0)}, petEq:{atk:-1, def:-1, sup:-1},
-    quest:{main:0, tut:0, tutN:0, day:'', dp:{}, dgot:[], dall:false, sv:STORY_SV, trials:[], hid:0, hidBase:0},
+    quest:{main:0, myth:0, tut:0, tutN:0, day:'', dp:{}, dgot:[], dall:false, sv:STORY_SV, trials:[], hid:0, hidBase:0},   // myth: 이야기를 다 깬 뒤 되풀이되는 '끝없는 신화'를 이미 깬 횟수(판 옮길 때 옮겨 적음, 번호는 myth + 1부터)
     week:{key:'', wp:{}, wgot:[], wall:false},
     sub:{act:{}, done:{}}, dummy:{day:'', n:0, best:0},
     raid:{first:{}, tk:TICKET_MAX, tkT:0},
@@ -5702,8 +5728,9 @@ function mergeState(d){
   // (물의 신화 버그 고침) 예전에는 여기서 2·3만 받아 지금 판(5) 저장도 들어올 때마다 1로 바뀌었고, migrateStory가 이야기를 처음부터 다시 훑어
   // '지금은 조건이 안 맞는' 옛 퀘스트에서 멈췄다 — 부상에 건너가 재련이 계승(+15)되면 「붉은 새의 깃털」(무기 +20)으로 이야기가 되돌아감.
   // 그렇게 되돌아간 저장은 세계로 되찾는다: 부상에 있으면 적어도 건너기 퀘스트(CROSS_Q), 곤륜이면 CROSS_Q4까지는 한 것
-  out.quest.sv = q && [2, 3, 4, 5, 6, 7, 8, 9].includes(q.sv) && q.sv <= STORY_SV ? q.sv : 1;
-  if (out.quest.sv >= 5 && out.quest.sv < STORY_SV){ const e = SV_END[out.quest.sv]; if (Math.floor(+out.quest.main) > e) out.quest.main = e; out.quest.sv = STORY_SV; }   // 5판(3부까지) 저장 → 6판(4부가 이어짐): 3부 뒤 '끝없는 신화'를 하던 사람은 4부 첫 퀘스트(46장)로 — migrateStory와 같은 일을 불러올 때 먼저(시뮬·미리 보기도 같게)
+  out.quest.sv = q && [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(q.sv) && q.sv <= STORY_SV ? q.sv : 1;
+  out.quest.myth = Math.max(0, Math.floor(+out.quest.myth) || 0);   // 끝없는 신화 깬 횟수(예전 저장엔 없음 → 0)
+  if (out.quest.sv >= 5 && out.quest.sv < STORY_SV) svEndMove(out.quest);   // 5판(3부까지) 저장 → 6판(4부가 이어짐): 3부 뒤 '끝없는 신화'를 하던 사람은 4부 첫 퀘스트(46장)로 — migrateStory와 같은 일을 불러올 때 먼저(시뮬·미리 보기도 같게)
   if (out.quest.sv >= 5){ const m0 = Math.max(0, Math.floor(+out.quest.main) || 0), w = +d.world || 0, need = w >= 3 ? Math.max(0, CROSS_QW[Math.min(WORLD_MAX, Math.floor(w))] || 0) : 0; out.quest.main = Math.max(m0, need); }
   out.quest.hid = Math.max(0, Math.floor(+out.quest.hid) || 0); out.quest.hidBase = Math.max(0, +out.quest.hidBase || 0);
   if (!out.quest.dp || typeof out.quest.dp !== 'object') out.quest.dp = {};
@@ -6408,11 +6435,13 @@ function rebUp(k){
   return true;
 }
 
+// 끝없는 신화를 이미 깬 횟수 = 새 칸 quest.myth + (예전 방식으로 main을 이야기 수 위로 넘겨 센 몫 — 판을 옮기기 전 값·시험이 main을 이야기 수 위로 두는 경우)
+const mythDone = () => (S.quest.myth || 0) + Math.max(0, S.quest.main - MAIN_Q.length);
 function mainQuest(){
   const i = S.quest.main;
   if (i < MAIN_Q.length) return Object.assign({i}, storyQ(i));
-  const k = i - MAIN_Q.length + 1, last = MAIN_Q[MAIN_Q.length - 1];
-  return {i, ch:-1, t:`끝없는 신화 ${k}`, s:'마을 어귀로 돌아온 뒤에도 신화는 끝나지 않아요. 이야기 하나마다 수미산 단계가 2씩 올라가요. 막히면 경지·영약·시험·대요괴로 더 세져요.', k:'s' + WORLD_MAX, n:40 + 2 * k, gems:5000 + 300 * k, ...(k >= 5 ? {gems:500, ts:TRANS.questGive} : {})};
+  const k = mythDone() + 1, last = MAIN_Q[MAIN_Q.length - 1];
+  return {i:MAIN_Q.length + k - 1, ch:-1, t:`끝없는 신화 ${k}`, s:'마을 어귀로 돌아온 뒤에도 신화는 끝나지 않아요. 이야기 하나마다 수미산 단계가 2씩 올라가요. 막히면 경지·영약·시험·대요괴로 더 세져요.', k:'s' + ENDLESS_W, n:40 + 2 * k, gems:5000 + 300 * k, ...(k >= 5 ? {gems:500, ts:TRANS.questGive} : {})};
 }
 const awakenOk = () => S.reb.n >= 1 && S.best.l1 >= 60 && !!S.raid.first.h2;
 function questCur(q){
@@ -6528,7 +6557,8 @@ function dropMyth(D, kind, noModal, all){
 function claimMain(){
   const q = mainQuest();
   if (questCur(q) < q.n) return false;
-  S.gems += q.gems; S.quest.main++;
+  S.gems += q.gems;
+  if (S.quest.main >= MAIN_Q.length) S.quest.myth = (S.quest.myth || 0) + 1; else S.quest.main++;   // 이야기가 남았으면 다음 이야기로, 다 깼으면 끝없는 신화 횟수 +1(main은 이야기 끝에 머문다)
   storyReward(q);
   if (q.ts) gainTrans(q.ts, true);
   addLog(`퀘스트 완료: ${q.t} (보석 +${q.gems}${q.ts ? ` · 초월의 조각 +${q.ts}` : ''})`, 'gain');
@@ -6558,7 +6588,7 @@ function storyReward(q){
 // 예전 이야기(15장)로 하던 저장: 이미 이룬 퀘스트는 보상 없이 넘기고(변신 등은 줌) 새 이야기에 이어 붙인다
 function migrateStory(){
   if (S.quest.sv === STORY_SV) return;
-  if (S.quest.sv >= 5 && S.quest.sv < STORY_SV){ const e = SV_END[S.quest.sv]; if (S.quest.main > e) S.quest.main = e; S.quest.sv = STORY_SV; return; }   // 5판(3부까지 182개) → 6판: 4부가 이어짐. 3부 뒤 '끝없는 신화'를 하던 사람은 46장 첫 퀘스트로
+  if (S.quest.sv >= 5 && S.quest.sv < STORY_SV){ svEndMove(S.quest); return; }   // 5판(3부까지 182개) → 6판: 4부가 이어짐. 3부 뒤 '끝없는 신화'를 하던 사람은 46장 첫 퀘스트로
   if (S.quest.sv === 4){ if (S.quest.main > PART2_END) S.quest.main = PART2_END; S.quest.sv = STORY_SV; return; }
   if (S.quest.sv === 3){ if (S.quest.main > PART1_END) S.quest.main = PART1_END; S.quest.sv = STORY_SV; return; }
   // 이야기 2판(80개) → 3판: 전직 퀘스트 2개(16번 뒤)와 시련 이야기 5개(34번 뒤)가 끼어들었다
@@ -6740,11 +6770,11 @@ function capRaiseFix(){
   return up;
 }
 /* 초월의 경지(경지 n단) */
-const transRealmOpen = () => S.world === WORLD_MAX && S.level >= LV_CAP[WORLD_MAX];
+const transRealmOpen = () => inSumiUp(S.world) && S.level >= SUMI_CAP;   // 수미산 이상의 땅에서 Lv.700(수미산 만렙)에 닿음
 const realmOn = () => transRealmOpen() && S.level >= levelCap() && S.trans.lv < TRANS.realmMax;   // 지금 번 경험치가 경지로 쌓이나(만렙 700 · 100단 전)
 const realmNeed = n => expNeed(levelCap()) * TRANS.realmBase * Math.pow(TRANS.realmStep, n);   // n단 → n+1단에 드는 경험치
 const realmMul = () => 1 + TRANS.realmPct / 100 * Math.min(S.trans.lv, TRANS.realmMax);   // 경지 힘(공격력·체력 배율, 최대 ×1.3)
-const gateLv = () => S.world === WORLD_MAX && S.level >= TRANS.realmLv ? Math.max(S.level, TRANS.realmLv + S.trans.lv) : S.level;   // 수미산 레벨 문에서 쓰는 레벨(경지 n단 = Lv.700+n). 상한이 더 올라 레벨이 앞서면 레벨 그대로
+const gateLv = () => inSumiUp(S.world) && S.level >= TRANS.realmLv ? Math.max(S.level, TRANS.realmLv + S.trans.lv) : S.level;   // 수미산 레벨 문에서 쓰는 레벨(경지 n단 = Lv.700+n). 상한이 더 올라 레벨이 앞서면 레벨 그대로
 function capSpill(x, cap){ if (x <= 0) return; if (realmOn()) realmGain(x); else bankAdd(x, cap); }   // 만렙에서 넘친 경험치: 경지 → (100단이면) 모음
 function realmGain(x){
   const T = S.trans, lv0 = T.lv;
@@ -6772,7 +6802,7 @@ function realmBankFix(){
   return S.trans.lv - lv0;
 }
 /* 초월의 조각 */
-const transOpen = () => S.world === WORLD_MAX && S.quest.main >= MAIN_Q.length;   // 수미산에서 5부 이야기를 마침
+const transOpen = () => inSumiUp(S.world) && part5Done();   // 수미산 이상의 땅에서 5부 이야기를 마침
 const transShopOn = () => transOpen() || S.trans.shard > 0;
 function gainTrans(n, quiet){
   n = Math.floor(n); if (n <= 0) return 0;
@@ -6783,7 +6813,7 @@ function gainTrans(n, quiet){
 }
 // 오름 보상: Lv.610·620·…·700에 닿을 때마다(모음 전환으로 한 번에 여러 번 넘어도 빠짐없이) 조각
 function transLvCheck(){
-  if (S.world !== WORLD_MAX) return;
+  if (!inSumiUp(S.world)) return;
   const T = S.trans;
   while (T.lvGot < (TRANS.realmLv - TRANS.lvFrom) / TRANS.lvStep && S.level >= TRANS.lvFrom + TRANS.lvStep * (T.lvGot + 1)){
     T.lvGot++;
@@ -6839,7 +6869,7 @@ function gainExp(x, o){   // o.raw = 레벨 문 새 요소를 더하지 않음(�
   if (session) playFx('levelup', {hero:true, sub:`Lv.${S.level}`});
   addLog(S.level >= cap ? `레벨 ${S.level}! ${WORLD_NAME[S.world]}의 만렙에 닿았어요.` : `레벨 ${S.level}에 올랐어요!`, 'good');
   if (S.level >= cap) announce(`${S.name}님이 ${WORLD_NAME[S.world]} 만렙 ${cap}에 닿았어요!`);
-  if (S.world === WORLD_MAX && S.level >= cap) addLog('초월의 경지가 곧 열려요. 지금부터 모은 경험치는 「모음」에 쌓여요.', 'good');
+  if (S.level >= cap && transRealmOpen()) addLog('초월의 경지가 곧 열려요. 지금부터 모은 경험치는 「모음」에 쌓여요.', 'good');
   transLvCheck();
   const step = [10, 20, 30][S.world];
   if (step && Math.floor(S.level / step) > Math.floor(lv0 / step)){
@@ -6929,7 +6959,7 @@ const maxField = () => Math.min(FIELD.max, FIELD.base + Math.floor((S.stage - 1)
    처치 속도가 안 늘어 보정하면 순손해이고, 몹이 질기던 단계는 시간당 보상이 느는 게 의도). 보스·수문장·급보·야행·레이드·탑·타임 보스·대요괴는 안 건드린다(makeMob·mHp도 그대로 —
    사냥터 몹을 만드는 자리 한 곳(update의 spawnT)에서만 fieldLateMob을 부른다) */
 const FIELD_LATE = {from:40, k:0.2};
-const fieldLateK = () => S.world === WORLD_MAX && S.quest.main >= MAIN_Q.length && S.stage > FIELD_LATE.from ? FIELD_LATE.k : 1;   // 조건이 안 맞으면 정확히 1
+const fieldLateK = () => inSumiUp(S.world) && landDone(S.world) && S.stage > FIELD_LATE.from ? FIELD_LATE.k : 1;   // 수미산 이상의 땅에서 그 땅 이야기를 마친 뒤(지금은 수미산 하나). 조건이 안 맞으면 정확히 1
 function fieldLateMob(m){ const k = fieldLateK(); if (k < 1) m.hp = m.maxHp = m.hp * k; return m; }
 // 저승부터 단계 보스는 더 크고 세다(체력·공격 배율 BOSS_K, 그림 2.6배, 세계 빛깔 오라)
 const BOSS_K = {hp:[1, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], atk:[1, 1.3, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4]}, BOSS_AURA = ['', '#ff3a2a', '#ffd24a', '#ff7ac8', '#7affd8', '#5ad8ff', '#7ab8ff', '#b08aff', '#ffb04a', '#f0e8ff', '#ffe27a'];
@@ -9582,7 +9612,7 @@ function wbRecv(msg){   // 다른 용사의 「○○님 92점」 소식 — 화
    50·150·250층 날개, 100·200층 탈것, 300층 별호와 태초의 신 */
 const TOWER = {max:500, top:600, skyLv:600, sea:400, base:300, tries:5, time:60, hp:20, atk:2, lv:30, shard:4, shardTop:4};   // max: 물의 신화 9-24 — 401~500층은 5부 천축(란카 길에 들어선 뒤). sea: 4부 바다 끝 층(301~400층). base: 태초의 신이 깨어나는 층
 const towerMaxOf = tw => tw > TOWER.max ? TOWER.top : tw > TOWER.sea || S.world >= 8 ? TOWER.max : tw > TOWER.base || S.world >= 5 ? TOWER.sea : TOWER.base;   // 남의 정보 창에서 보여 줄 끝 층
-const towerCap = () => S.world >= WORLD_MAX && S.level >= TOWER.skyLv && S.tower.best >= TOWER.max ? TOWER.top : S.world >= 8 ? TOWER.max : S.world >= 5 ? TOWER.sea : TOWER.base;   // 지금 오를 수 있는 끝 층(501~600층은 수미산에서 Lv.600이 되고 500층을 오른 뒤)
+const towerCap = () => inSumiUp(S.world) && S.level >= TOWER.skyLv && S.tower.best >= TOWER.max ? TOWER.top : S.world >= 8 ? TOWER.max : S.world >= 5 ? TOWER.sea : TOWER.base;   // 지금 오를 수 있는 끝 층(501~600층은 수미산에서 Lv.600이 되고 500층을 오른 뒤)
 // 501~600층(11월 21일): 10층 묶음마다 레벨 문 — 501~509층은 Lv.600, 510~519층은 Lv.610 … 591~599층은 Lv.690, 600층은 Lv.700(= 층 + 100). 문지기 층(510·520…)이 그 묶음의 레벨 문
 const towerLvNeed = f => f <= TOWER.max || window.__game && window.__game.towerLvOff ? 0 : f % 10 === 0 ? f + 100 : f - f % 10 + 100;
 const towerOpen = () => S.level >= TOWER.lv || S.world >= 1 || S.reb.n > 0;
@@ -12919,7 +12949,7 @@ const TITLES = [
   {k:'taecho', name:'태초를 넘은 자', need:'태초의 신을 쓰러뜨려요', prog:() => [S.tower.godWin || 0, 1], eff:{atk:10, boss:10}},
   // 5부 천축(물의 신화 9-24): 천공의 탑 500층·태초의 신 참모습 — 세계 8에 들어서기 전엔 목록에 안 보인다
   {k:'sumeru', name:'수미를 오른 자', need:'천공의 탑 500층(수미산 꼭대기)', prog:() => [S.tower.best, 500], eff:{atk:8, hp:8, boss:6}, hide:() => S.world < 8},
-  {k:'skygate', name:'하늘 문을 연 자', need:'천공의 탑 600층(Lv.700)', prog:() => [S.tower.best, TOWER.top], eff:{atk:10, hp:10, boss:8}, hide:() => S.world < WORLD_MAX},
+  {k:'skygate', name:'하늘 문을 연 자', need:'천공의 탑 600층(Lv.700)', prog:() => [S.tower.best, TOWER.top], eff:{atk:10, hp:10, boss:8}, hide:() => !inSumiUp(S.world)},
   {k:'trueform', name:'참모습을 본 자', need:'태초의 신 · 참모습을 쓰러뜨려요', prog:() => [S.tower.trueWin || 0, 1], eff:{atk:12, boss:12}, hide:() => S.world < 8},
   {k:'pvp1', name:'명인', need:'결투 점수 1,400', prog:() => [S.pvp.best || 1000, 1400], eff:{critDmg:15}},
   {k:'pvp2', name:'천하제일', need:'결투 점수 1,600', prog:() => [S.pvp.best || 1000, 1600], eff:{atk:5, critDmg:20}},
@@ -12948,7 +12978,7 @@ const TITLES = [
   {k:'india', name:'천축에 닿은 용사', need:'란카 길에 닿기(5부)', prog:() => [S.world >= 8 ? 1 : 0, 1], eff:{exp:6, gold:6}},
   {k:'ind1', name:'등불을 밝힌 자', need:'란카 길 이야기 끝(75장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5A_END) - PART4_END), PART5A_END - PART4_END], eff:{atk:10, hp:10}},
   {k:'ind2', name:'바다를 휘저은 자', need:'젖의 바다 이야기 끝(82장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5B_END) - PART5A_END), PART5B_END - PART5A_END], eff:{atk:11, hp:11}},
-  {k:'ind3', name:'끝없는 신화', need:'수미산 이야기 끝(90장, 5부 끝)', prog:() => [Math.max(0, Math.min(S.quest.main, MAIN_Q.length) - PART5B_END), MAIN_Q.length - PART5B_END], eff:{atk:12, hp:12, exp:6}},
+  {k:'ind3', name:'끝없는 신화', need:'수미산 이야기 끝(90장, 5부 끝)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5_END) - PART5B_END), PART5_END - PART5B_END], eff:{atk:12, hp:12, exp:6}},
   {k:'haetae7', name:'해태가 고개 끄덕인', need:'해태 수련 7등급', prog:() => [S.haetae && S.haetae.top || 0, 7], eff:{boss:8, critDmg:10}},
   {k:'mem3', name:'세 번 산 자', need:'환생의 기억 세 갈래를 모두 되찾아요', prog:() => [S.mem && S.mem.fin ? 1 : 0, 1], eff:{atk:8, hp:8, exp:5}, hide:() => !memOpen()},
   {k:'memNo', name:'뒤돌아보지 않는 자', need:'환생의 기억을 떠올리지 않기로 해요', prog:() => [S.mem && S.mem.ch === 'no' ? 1 : 0, 1], eff:{boss:8, critDmg:10}, hide:() => !memOpen()},
@@ -20236,7 +20266,7 @@ function buildTrans(){
   wireGrowSeg();
   $('#trShop').addEventListener('click', () => { shopCat = 'trans'; buildTab('shop'); });
   return () => {
-    const T = S.trans, lv = S.world === WORLD_MAX ? S.level : 0, from = TRANS.lvFrom, to = TRANS.realmLv, open = transRealmOpen();
+    const T = S.trans, lv = inSumiUp(S.world) ? S.level : 0, from = TRANS.lvFrom, to = TRANS.realmLv, open = transRealmOpen();
     setText($('#trShard'), fmt(T.shard));
     const maxed = T.lv >= TRANS.realmMax, rx = open && !maxed ? Math.min(1, T.exp / realmNeed(T.lv)) : open ? 1 : 0;
     setText($('#trTag'), open ? `${T.lv}단` : '잠김');
@@ -22729,7 +22759,7 @@ function buildTower(){
         <p class="small" style="margin:0">층마다 세기가 정해진 수호자와 혼자 ${TOWER.time}초. 10층마다 문지기(전멸기). <b>기술 조합·장비는 저절로 바뀌지 않아요</b> — 들어가기 전 정비 창에서 직접 골라요. 지면 하루 도전 횟수를 하나 써요(이기면 안 써요).</p>
         <div class="dl"><span>오늘 남은 도전</span><b>${open ? leftTxt(left, '') : `Lv.${TOWER.lv}부터`}</b></div>
         <button class="btn ${ok ? 'primary' : ''}" data-tw-go ${ok ? '' : 'disabled'}>${!open ? `Lv.${TOWER.lv}에 열려요` : done ? `${cap}층을 모두 올랐어요` : lvLock ? `${best + 1}층은 Lv.${need}부터` : raid ? '다른 싸움 중' : left <= 0 ? '오늘은 다 했어요(내일 다시)' : `${best + 1}층 정비하고 도전`}</button></div>
-      <div class="card"><div class="ct">다음 층</div><ul class="tw-next">${next || `<li>모두 올랐어요${cap < TOWER.max && MAIN_Q.some(q => q.ch >= 46) ? `<br><span class="small">${cap < TOWER.sea ? '301층부터는 4부 동해에 들어서면 — 탑이 물 밑으로 이어져요' : '401층부터는 5부 란카 길에 들어서면 — 탑이 수미산 산길로 이어져요'}</span>` : cap === TOWER.max && best >= TOWER.max && S.world >= WORLD_MAX ? `<br><span class="small">501~600층은 수미산에서 <b>Lv.${TOWER.skyLv}</b>이 되면 이어져요 — 10층 묶음마다 레벨 문이 있어요(510층 Lv.610 … 600층 Lv.700)</span>` : ''}</li>`}</ul></div>
+      <div class="card"><div class="ct">다음 층</div><ul class="tw-next">${next || `<li>모두 올랐어요${cap < TOWER.max && MAIN_Q.some(q => q.ch >= 46) ? `<br><span class="small">${cap < TOWER.sea ? '301층부터는 4부 동해에 들어서면 — 탑이 물 밑으로 이어져요' : '401층부터는 5부 란카 길에 들어서면 — 탑이 수미산 산길로 이어져요'}</span>` : cap === TOWER.max && best >= TOWER.max && inSumiUp(S.world) ? `<br><span class="small">501~600층은 수미산에서 <b>Lv.${TOWER.skyLv}</b>이 되면 이어져요 — 10층 묶음마다 레벨 문이 있어요(510층 Lv.610 … 600층 Lv.700)</span>` : ''}</li>`}</ul></div>
       <div class="card"><div class="ct">이정표 보상</div><div class="setp">${mile}</div></div>
       <div class="card ${taechoOpen() ? 'ready' : ''}"><div class="ct">최종 레이드 · 태초의 신<span class="tag">${taechoOpen() ? `${leftTxt(taechoLeft())}` : '300층을 오르면'}</span></div>
         <p class="small" style="margin:0">나 + 다른 용사 3명(같은 직업 2명까지). ${TAECHO.time}초, 전멸기 세 번·창세의 빛. 처음 이기면 엔드 아이템 「태초의 씨앗」(공격력·체력 +2단계)·날개 「태초의 날개」·별호 「태초를 넘은 자」, 그리고 주마다 처음 이기면 <b>엔드 상자</b>(전설 장신구 최고 수치·전설 치장·장비 각성 가운데 하나는 꼭).</p>
@@ -23056,7 +23086,7 @@ function buildJourney(){
     if (cvs.length) requestAnimationFrame(paint);
   };
   paint();
-  const sig = () => [S.world, S.stage, S.quest.main, jmBest(S.world)].join(':');
+  const sig = () => [S.world, S.stage, S.quest.main, S.quest.myth || 0, jmBest(S.world)].join(':');   // myth: 끝없는 신화를 깨면 「다음 목표」 글이 바뀐다
   let last = sig();
   return () => { const now = sig(); if (now !== last && currentTab === 'map'){ last = now; const sl = sc.scrollLeft; buildTab('map'); const s2 = $('#jmScroll'); if (s2) s2.scrollLeft = sl; } };
 }
@@ -24929,6 +24959,7 @@ if (location.search.indexOf('simtest') >= 0){
   Object.assign(window.__game, {moveChar, applyOrder, flushOrder, syncChars, showCharSelect});   // 캐릭터 순서 시험
   Object.assign(window.__game, {cleanLook, lookPreview, heroFace, setDrawMode, openLookEditor, defaultLook});   // 남·여 모습·표정 시험
   Object.assign(window.__game, {FIELD_LATE, fieldLateK, fieldLateMob, killMob, isGateStage, mExp, gainExp, GEM_DROP, MOB_GEAR});   // 끝없는 신화 잡몹 시험
+  Object.assign(window.__game, {SUMI_W, SUMI_CAP, inSumiUp, PART5_END, part5Done, LAND_END, landDone, ENDLESS_W, MYTH_SV, SV_END, svEndMove, mythDone, trialOpen, transRaidOpen, towerCap, claimMain});   // 6부 틀 ① 시험: 「마지막 땅」 정리·이야기 판 10·끝없는 신화 횟수(quest.myth)
 }
 
 const hot = window.claude && window.claude.hot;
