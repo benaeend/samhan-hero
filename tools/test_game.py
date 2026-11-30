@@ -7452,6 +7452,129 @@ async def main():
         check(len(j6['fights']) == 6 and all(f[2] and f[3] for f in j6['fights']),
               f"6부 진 ②: 6부 끝에서 진 레이드 11·12·13의 첫·마지막 레이드를 모두 시작하고 권장 전투력의 3배·잘하는 손으로 한 번씩 깰 수 있다 {j6['fights']}")
         await ctxJ.close()
+
+        # 6부 여의주 바닥값(2026-11-30): 여의주는 퀘스트 보상 0.6%의 운인데 6부 경험치는 거의 다 시간으로 쌓이는 몫이라, 1부 값(약 90%)에 머문 용사는 같은 땅에서 1.6배 걸렸다(자객이 그랬다).
+        #   버들골·독뫼산성·눈벌의 첫 이야기 퀘스트(`pearlFloor`)가 그 땅 난이도의 여의주 값(390·414·438%)을 바닥으로 깔아 준다(이미 더 세면 그대로, 옛것은 가방으로).
+        #   ① 값 계산·세 퀘스트 표시 ② 약함·없음·같음·더 셈·가방 가득 차 있음 ③ 세 땅에서 각각 390/414/438 ④ 이미 지나간 저장(실제로 들어오는 길 enterChar)을 불러오면 챙겨지고, 두 번 불러도 같음
+        #   ⑤ 저장→불러오기 뒤에도 유지(이상한 값은 0) ⑥ 6부 앞 저장·예전 저장은 건드리지 않음 · 화면 캡처 6i-1~3
+        ctxP = await browser.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2)
+        pp = await ctxP.new_page()
+        watch(pp, errors, '여의주 바닥값 ')
+        await fresh(pp)
+        await signup(pp, 'p6itest', 'abcd', '구슬용사')
+        await pp.wait_for_timeout(500)
+        SIMD = ROOT / 'docs' / 'patch-sea' / 'sim'
+        p6i_saves = {f'{c}_{t}': json.loads((SIMD / f'save_{c}_{t}.json').read_text(encoding='utf-8')) for c, t in [('jagaek', 'ind3'), ('jagaek', 'p6a'), ('jagaek', 'p6b'), ('jagaek', 'p6c'), ('sulsa', 'p6a'), ('sulsa', 'p6c'), ('musa', 'p6c'), ('musa', 'end'), ('musa', 'q113')]}
+        P6I = r"""(saves) => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true; G.noInh = true; G.luck = 0.99;   // luck 0.99: 퀘스트 보상 운(기술 초기화·신화 보물)이 끼어들지 않게
+          const clone = d => JSON.parse(JSON.stringify(d));
+          const load = (d, o = {}) => { Object.assign(S, G.mergeState(clone(d))); S.name = '구슬용사'; if ('pearl' in o) S.myth.pearl = o.pearl; if (o.bag === 0) S.bag = []; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld(); G.hideModal && G.hideModal(); document.querySelector('#log').innerHTML = ''; };
+          const pearls = () => S.bag.filter(b => b.t === 'myth' && b.k === 'pearl').map(b => b.p);
+          const logTxt = () => [...document.querySelectorAll('#log div')].map(e => e.textContent).join(' | ');
+          const claim = () => { const q = G.MAIN_Q[S.quest.main]; const r = G.crossReady(); if (q.k === 'world'){ G.doCross(); if (G.inhPending()) G.inhDo(); } G.refreshStats(); const g0 = S.gems, ok = G.claimMain(); return {q: q.t, ready: r, ok, gem: S.gems - g0 - q.gems}; };
+          // ① 값 계산(게임 식 그대로)·표시
+          out.idx = G.MAIN_Q.map((q, i) => q.pearlFloor ? i : -1).filter(i => i >= 0); out.chs = out.idx.map(i => G.MAIN_Q[i].ch); out.vals = out.idx.map(i => G.pearlFloorP(G.MAIN_Q[i]));
+          out.desc = out.idx.map(i => /되살아나요\(이미 더 세면 그대로예요\)/.test(G.MAIN_Q[i].s));
+          out.ends = [G.PART5_END, G.PART6A_END, G.PART6B_END];
+          // ② 사례 다섯(버들골, 자객 수미산 끝 저장): 약함 · 없음 · 같음 · 더 셈 · (가방이 가득 찬 채) 약함
+          const cases = {};
+          for (const [name, pearl, bag] of [['weak', 90, 0], ['none', 0, 0], ['same', 390, 0], ['strong', 458, 0], ['full', 90, null]]){
+            load(saves.jagaek_ind3, bag === 0 ? {pearl, bag: 0} : {pearl});
+            const b0 = S.bag.length, m0 = S.quest.main, w0 = S.world, pf0 = S.quest.pf || 0; const c = claim();
+            cases[name] = {m0, w0, pf0, c, after: [S.quest.main, S.world, S.myth.pearl, S.quest.pf, pearls(), S.bag.length - b0], log: logTxt()};
+          }
+          out.cases = cases;
+          // ③ 세 땅: 약한 여의주(90)로 건너 첫 퀘스트를 받으면 땅마다 390 · 414 · 438
+          out.land = [];
+          for (const key of ['jagaek_ind3', 'jagaek_p6a', 'jagaek_p6b']){ load(saves[key], {pearl: 90, bag: 0}); const m0 = S.quest.main; const c = claim(); out.land.push([key, m0, c.ready, c.ok, S.world, S.myth.pearl, S.quest.pf, pearls()]); }
+          // 같은 퀘스트 보상을 두 번 받아도(storyReward 다시) 같다 — 마지막 땅(438)에서
+          { const q = G.MAIN_Q[out.idx[2]], pe = S.myth.pearl, bg = S.bag.length, gm = S.gems; G.storyReward(q); G.storyReward(q); out.twice = [S.myth.pearl === pe, S.bag.length === bg, S.gems === gm]; }
+          // ⑤ 저장→불러오기: 값·표가 남고, 이상한 값은 0 · 6부 앞 저장에는 칸이 안 생김
+          { const re = G.mergeState(clone(S)); out.re = [re.myth.pearl, re.quest.pf, S.myth.pearl, S.quest.pf]; }
+          out.garb = ['abc', -5, 438.7, 1e9, null].map(v => G.mergeState({quest: {pf: v}}).quest.pf); out.noPf = ['pf' in G.mergeState({}).quest, ('pf' in G.mergeState(clone(saves.jagaek_ind3)).quest)];
+          // ⑥ 6부 앞(이야기 346번까지)에서는 아무 일도 없다
+          load(saves.jagaek_ind3, {pearl: 90, bag: 0}); S.quest.main = out.idx[0]; out.pre = [G.pearlFloorCatchUp(), S.myth.pearl, 'pf' in S.quest, S.bag.length];
+          S.quest.main = out.idx[0] + 1; out.post = [!!G.pearlFloorCatchUp(), S.myth.pearl, S.quest.pf, S.bag.length];   // 첫 퀘스트를 지난 뒤(다른 경로로 지났을 때)에는 챙겨진다
+          return out; }"""
+        i6 = await pp.evaluate(P6I, p6i_saves)
+        await pp.wait_for_timeout(300)
+        cs = i6['cases']
+        check(i6['idx'] == [i6['ends'][0], i6['ends'][1], i6['ends'][2]] and i6['chs'] == [91, 96, 100] and i6['vals'] == [390, 414, 438] and all(i6['desc']),
+              f"여의주 ① 새 보상 칸 `pearlFloor`가 91·96·100장 첫 퀘스트(버들골·독뫼산성·눈벌)에만 있고, 값은 게임의 신화 보물 식((10+난이도)×0.6)으로 390·414·438%이고, 설명 줄에 「되살아나요(이미 더 세면 그대로예요)」가 있다 {i6['idx']} {i6['ends']} {i6['chs']} {i6['vals']} {i6['desc']}")
+        check(cs['weak']['m0'] == i6['idx'][0] and cs['weak']['w0'] == 10 and cs['weak']['c']['ready'] and cs['weak']['c']['ok'] and cs['weak']['after'] == [i6['idx'][0] + 1, 11, 390, 390, [90], 1]
+              and '낀 여의주의 빛이 이 땅의 기운으로 되살아났어요' in cs['weak']['log'] and '+90% → +390%' in cs['weak']['log'],
+              f"여의주 ② 약한 여의주(90%)를 끼고 버들골로 건너 첫 퀘스트를 받으면 390%로 올라가고, 옛 90%는 가방으로 가고, 「낀 여의주의 빛이 되살아났어요(+90% → +390%)」 알림이 뜬다 {cs['weak']['after']} {cs['weak']['log'][:120]}")
+        check(cs['none']['after'] == [i6['idx'][0] + 1, 11, 390, 390, [], 0] and '이 땅의 기운이 모여 여의주가 빛나요' in cs['none']['log'],
+              f"여의주 ② 여의주가 없으면 390%가 생기고(가방은 그대로, 알림은 「여의주가 빛나요」) {cs['none']['after']} {cs['none']['log'][:100]}")
+        check(cs['same']['after'] == [i6['idx'][0] + 1, 11, 390, 390, [], 0] and '되살아났어요' not in cs['same']['log'] and '빛나요' not in cs['same']['log']
+              and cs['strong']['after'] == [i6['idx'][0] + 1, 11, 458, 390, [], 0] and '되살아났어요' not in cs['strong']['log'] and '빛나요' not in cs['strong']['log'],
+              f"여의주 ② 이미 같거나(390%) 더 센(458%) 여의주를 끼고 있으면 아무 일도 없다 — 값 그대로, 가방에 아무것도 안 생기고, 알림도 없다 {cs['same']['after']} {cs['strong']['after']}")
+        check(cs['full']['after'] == [i6['idx'][0] + 1, 11, 390, 390, [], 0] and cs['full']['c']['gem'] == 45,
+              f"여의주 ② 가방이 가득 차 있으면(시뮬 저장은 60칸) 옛 여의주(90%)는 상인에게 팔려 보석 45개가 된다(가방 칸 수는 그대로 — dropMyth와 같은 규칙) {cs['full']['after']} 보석 {cs['full']['c']['gem']}")
+        ld = i6['land']
+        check([[l[0], l[3], l[4], l[5], l[6], l[7]] for l in ld] == [['jagaek_ind3', True, 11, 390, 390, [90]], ['jagaek_p6a', True, 12, 414, 414, [90]], ['jagaek_p6b', True, 13, 438, 438, [90]]] and [l[1] for l in ld] == i6['idx'],
+              f"여의주 ③ 세 땅에서 각각: 버들골 390% · 독뫼산성 414% · 눈벌 438%로 올라간다(약한 여의주 90%에서 출발, 옛것은 가방으로) {ld}")
+        check(i6['twice'] == [True, True, True] and i6['re'] == [438, 438, 438, 438] and i6['garb'] == [0, 0, 438, 20000, 0] and i6['noPf'] == [False, False],
+              f"여의주 ⑤ 같은 보상을 두 번 받아도 같고, 저장→불러오기 뒤에도 값(438%)과 챙긴 표(438)가 남고, 이상한 값(글자·음수·너무 큼)은 다듬고, 6부 앞 저장에는 칸이 안 생긴다 {i6['twice']} {i6['re']} {i6['garb']} {i6['noPf']}")
+        check(i6['pre'] == [None, 90, False, 0] and i6['post'][0] and i6['post'][1:] == [390, 390, 1],
+              f"여의주 ⑥ 6부 첫 퀘스트 앞에서는 들어와도 아무 일도 없고(여의주 90% 그대로, 표도 안 생김), 다른 길로 그 퀘스트를 지난 저장은 들어올 때 챙겨진다 {i6['pre']} {i6['post']}")
+        # ④ 이미 지나간 저장을 실제로 들어오는 길(enterChar)로 불러오기: 챙겨지고, 두 번 들어와도(저장→불러오기 포함) 같고, 약한 것을 바꿔 껴도 다시 안 올림(센 것이 가방에 하나 더 쌓이는 틈 없음)
+        P6I2 = r"""async (saves) => { const G = window.__game, out = {}; G.quiet = true; G.noFork = true; G.noInh = true; G.luck = 0.99;
+          const clone = d => JSON.parse(JSON.stringify(d)), cid = G.session.cid;
+          const logTxt = () => [...document.querySelectorAll('#log div')].map(e => e.textContent).join(' | ');
+          const snap = () => { const S = G.S; return [S.myth.pearl, S.quest.pf || 0, S.bag.length, S.gems, S.quest.main]; };
+          const enter = async d => { document.querySelector('#log').innerHTML = ''; await G.enterChar(cid, {data: clone(d), hot: true}); G.hideModal && G.hideModal(); };
+          out.rows = [];
+          for (const [key, bag] of [['jagaek_ind3', null], ['jagaek_p6a', null], ['jagaek_p6b', null], ['jagaek_p6c', null], ['sulsa_p6a', null], ['musa_p6c', null], ['sulsa_p6c', null], ['jagaek_p6b', 0]]){
+            const d = clone(saves[key]); if (bag === 0) d.bag = [];
+            const before = [d.myth.pearl, 0, d.bag.length, d.gems, d.quest.main];
+            await enter(d); const s1 = snap(), lg = logTxt();
+            await enter(JSON.parse(JSON.stringify(G.S))); const s2 = snap();   // 저장→불러오기로 다시 들어옴
+            G.mountCatchUp(); const s3 = snap(); G.mountCatchUp(); const s4 = snap();
+            out.rows.push({key, bag, before, s1, s2, s3, s4, lg});
+          }
+          // 약한 것을 바꿔 껴도(가방의 90%) 다시 들어올 때 올려 주지 않고, 센 것이 가방에 하나 더 생기지도 않는다
+          { const d = clone(saves.jagaek_p6b); d.bag = []; await enter(d); const S1 = G.S, id = S1.bag.find(b => b.t === 'myth' && b.k === 'pearl').id, pb0 = S1.bag.length;
+            const ok = G.bagEquip(id); const eq = [G.S.myth.pearl, G.S.bag.filter(b => b.k === 'pearl').map(b => b.p)];
+            await enter(JSON.parse(JSON.stringify(G.S))); G.mountCatchUp(); out.swap = [ok, pb0, eq, [G.S.myth.pearl, G.S.bag.filter(b => b.k === 'pearl').map(b => b.p)]]; }
+          // 6부 앞 예전 저장(3부 끝·1부 끝)도 안 깨지고 그대로
+          out.old = [];
+          for (const key of ['musa_end', 'musa_q113']){ const d = clone(saves[key]); await enter(d); out.old.push([key, G.S.myth.pearl === (d.myth && d.myth.pearl || 0), 'pf' in G.S.quest]); }
+          return out; }"""
+        j6i = await pp.evaluate(P6I2, p6i_saves)
+        await pp.wait_for_timeout(300)
+        want = {'jagaek_ind3': (90, 0), 'jagaek_p6a': (390, 390), 'jagaek_p6b': (414, 414), 'jagaek_p6c': (438, 438), 'sulsa_p6a': (405, 390), 'musa_p6c': (438, 438), 'sulsa_p6c': (458, 438)}
+        okRows = all(r['s1'][0] == want[r['key']][0] and r['s1'][1] == want[r['key']][1] and r['s1'] == r['s2'] == r['s3'] == r['s4'] for r in j6i['rows'])
+        check(okRows and all(r['s1'][2] == r['before'][2] for r in j6i['rows'] if r['bag'] is None),
+              f"여의주 ④ 이미 지나간 저장을 실제로 들어오는 길로 불러오면 챙겨지고(수미산 끝 90→90 · 버들골 끝 →390 · 독뫼산성 끝 →414 · 눈벌 끝 →438 · 405·458처럼 더 센 것은 그대로 · 426→438), 두 번째 들어와도(저장→불러오기)·들어올 때 챙기기를 더 불러도 값·가방·보석·이야기 번호가 모두 같다 {[(r['key'], r['s1'][:2], r['s1'] == r['s4']) for r in j6i['rows']]}")
+        r6 = {(r['key'], r['bag']): r for r in j6i['rows']}
+        rb, rz = r6[('jagaek_p6b', None)], r6[('jagaek_p6b', 0)]
+        check(abs(rb['s1'][3] - rb['before'][3] - 45) < 1e-6 and rb['s1'][2] == 60 and rz['s1'][2] == 1 and abs(rz['s1'][3] - rz['before'][3]) < 1e-6
+              and '지난 이야기 보상' in rb['lg'] and '되살아났어요' in rb['lg'] and '+90% → +414%' in rb['lg']
+              and all('지난 이야기 보상' not in r6[k]['lg'] for k in [('jagaek_ind3', None), ('sulsa_p6a', None), ('sulsa_p6c', None)]),
+              f"여의주 ④ 가방이 가득 찬 저장은 옛 90%가 보석 45개로(가방 60칸 그대로), 빈 가방 저장은 가방에 1개로 들어오고(보석 그대로), 들어올 때 「지난 이야기 보상: 낀 여의주의 빛이 되살아났어요(+90% → +414%)」 알림이 한 줄 뜨며, 챙길 게 없는 저장(수미산 끝·더 센 405/458%)은 알림이 없다 {rb['lg'][:140]} 가방 {rz['s1']} {[r6[k]['lg'][-40:] for k in [('jagaek_ind3', None), ('sulsa_p6a', None), ('sulsa_p6c', None)]]}")
+        check(j6i['swap'][0] and j6i['swap'][2] == [90, [414]] and j6i['swap'][3] == [90, [414]] and all(o[1] and not o[2] for o in j6i['old']),
+              f"여의주 ④ 센 여의주(414%)를 가방에 넣고 약한 90%를 바꿔 껴도 다시 들어올 때 올리지 않고 센 것이 가방에 하나 더 생기지도 않으며(복사 틈 없음), 예전 저장(3부 끝·1부 끝)은 그대로 들어온다 {j6i['swap']} {j6i['old']}")
+        # 화면: ① 퀘스트 카드(보상 칩·설명 줄) ② 받는 순간 알림 ③ [장비] 신화 보물 칸의 여의주
+        P6I3 = r"""(save) => { const G = window.__game, S = G.S; G.quiet = true; G.noFork = true; G.noInh = true; G.luck = 0.99;
+          Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '구슬용사'; S.myth.pearl = 90; S.bag = []; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld(); G.hideModal && G.hideModal(); document.querySelector('#log').innerHTML = ''; }"""
+        await pp.evaluate(P6I3, p6i_saves['jagaek_ind3'])
+        await tab(pp, 'quest'); await pp.wait_for_timeout(600)
+        q6 = await pp.evaluate("() => ({title: document.querySelector('#mqTitle').textContent, story: document.querySelector('#mqStory').textContent, rew: document.querySelector('#mqRew').textContent.replace(/\\s+/g, ' ').trim()})")
+        await pp.screenshot(path=str(OUT / '6i-1_여의주_퀘스트_보상줄.png'))
+        check(q6['title'] == '사람의 땅으로' and '낀 여의주가 이 땅의 기운으로 되살아나요(이미 더 세면 그대로예요)' in q6['story'] and '여의주 390%까지' in q6['rew'],
+              f"여의주 화면: 이야기 카드 「사람의 땅으로」에 설명 한 줄(낀 여의주가 이 땅의 기운으로 되살아나요 — 이미 더 세면 그대로)과 보상 칩 「여의주 390%까지」가 보인다 {q6}")
+        await pp.evaluate("() => { const G = window.__game; G.closePage(); G.setStage(1); }"); await pp.wait_for_timeout(300)
+        await pp.evaluate("() => { const G = window.__game; if (G.crossReady()){ G.doCross(); if (G.inhPending()) G.inhDo(); } G.refreshStats(); G.closePage(); G.claimMain(); }"); await pp.wait_for_timeout(250)
+        await pp.screenshot(path=str(OUT / '6i-2_여의주_받는순간_알림.png'))
+        await tab(pp, 'gear'); await pp.click('#seg-myth'); await pp.wait_for_timeout(500)
+        await pp.click('.partbar [data-ptab="1"]'); await pp.wait_for_timeout(400)   # 여의주는 1부 보물이라 1부 탭을 눌러야 보인다(6부 탭에는 6부 보물만)
+        await pp.evaluate("() => document.querySelector('#my-pearl').scrollIntoView({block: 'center'})"); await pp.wait_for_timeout(300)   # 캡처에 칸이 들어오게
+        await pp.screenshot(path=str(OUT / '6i-3_여의주_신화보물칸.png'))
+        mc = await pp.evaluate("() => { const r = document.querySelector('#my-pearl'); if (!r) return null; const b = r.getBoundingClientRect(); return {off: r.classList.contains('part-off'), w: b.width, h: b.height, txt: r.textContent.replace(/\\s+/g, ' ').trim()}; }")
+        check(mc and not mc['off'] and mc['w'] > 50 and mc['h'] > 20 and '여의주' in mc['txt'] and '+390%' in mc['txt'] and all((OUT / n).exists() for n in ('6i-1_여의주_퀘스트_보상줄.png', '6i-2_여의주_받는순간_알림.png', '6i-3_여의주_신화보물칸.png')),
+              f"여의주 화면: [장비] → 신화 보물 → 1부 탭에서 여의주 칸이 실제로 보이고 「엽전·경험치 +390%」로 적혀 있고, 캡처 3장(6i-1~3)이 저장됐다 {mc}")
+        await ctxP.close()
+
         await ctxB.close()
         srv.shutdown()
 
