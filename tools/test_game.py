@@ -434,10 +434,10 @@ async def run_long():
         await browser.close()
 
 
-# 5부·6부 땅의 이야기를 처음부터 끝까지 진짜 보스·레이드 싸움으로 따라가는 JS(w = 세계 번호 8~12). 「5부 땅」·「6부 버들골」·「6부 독뫼산성」 묶음이 같이 쓴다
+# 5부·6부 땅의 이야기를 처음부터 끝까지 진짜 보스·레이드 싸움으로 따라가는 JS(w = 세계 번호 8~13). 「5부 땅」·「6부 버들골」·「6부 독뫼산성」·「6부 눈벌」 묶음이 같이 쓴다
 RUN_IND = r"""(w) => { const G = window.__game, S = G.S, out = {done:[], bosses:{}, raid:{}, got:{}}; G.quiet = true; G.noFork = true; G.powK = 200; G.wipeOff = true; G.noSeaPat = true; G.refreshStats();
           const run = (sec, until) => { for (let i = 0; i < sec * 20 && !until(); i++){ G.update(0.05); G.addTime(50); } };
-          const cap = G.LV_CAP[w], sk = 's' + w, lk = 'l' + w, end = w === 8 ? G.PART5A_END : w === 9 ? G.PART5B_END : w === 10 ? G.PART5_END : w === 11 ? G.PART6A_END : G.PART6B_END;   // 6부 땅이 들어와 「이야기 끝」이 셋: 5부 끝(347)·6부 첫 땅 끝(370)·6부 둘째 땅 끝(386)
+          const cap = G.LV_CAP[w], sk = 's' + w, lk = 'l' + w, end = w === 8 ? G.PART5A_END : w === 9 ? G.PART5B_END : w === 10 ? G.PART5_END : w === 11 ? G.PART6A_END : w === 12 ? G.PART6B_END : G.PART6_END;   // 6부 땅이 들어와 「이야기 끝」이 넷: 5부 끝(347)·6부 첫 땅 끝(370)·6부 둘째 땅 끝(386)·6부 끝(407)
           for (let guard = 0; guard < 90 && S.quest.main < end; guard++){
             const q = G.MAIN_Q[S.quest.main];
             if (q.k === 'world'){ out.ready = G.crossReady(); out.crossed = G.doCross(); if (G.inhPending()) G.inhDo(); G.refreshStats(); }
@@ -1046,8 +1046,9 @@ async def main():
         jinfo = await page.evaluate("() => document.querySelector('#jmInfo').textContent")
         # 2026-11-29 6부: 땅이 12개(0~11)가 되어 여정 지도 띠 11 → 12(버들골 띠), 땅 칸 52 → 55(버들골 지역 셋). 지도 코드는 그대로 맞다
         # 2026-11-30 6부: 독뫼산성이 들어와 땅이 13개(0~12) — 띠 12 → 13(독뫼산성 띠), 땅 칸 55 → 58(독뫼산성 지역 셋). 지도 코드는 그대로 맞다
-        check(jm['title'] == '여정 지도' and jm['nodes'] == 58 and jm['now'] and jm['hero'] and jm['painted'] == jm['cvs'] and jm['tags'] >= 30
-              and '천계' in jinfo and '구름 계단' in jinfo, f'여정 지도: 땅 58곳·지금 위치·이야기 장 표시, 땅을 누르면 정보 {jm} / {jinfo[:40]}')
+        # 2026-11-30 6부: 눈벌이 들어와 땅이 14개(0~13) — 띠 13 → 14(눈벌 띠), 땅 칸 58 → 61(눈벌 지역 셋). 지도 코드는 그대로 맞다
+        check(jm['title'] == '여정 지도' and jm['nodes'] == 61 and jm['now'] and jm['hero'] and jm['painted'] == jm['cvs'] and jm['tags'] >= 30
+              and '천계' in jinfo and '구름 계단' in jinfo, f'여정 지도: 땅 61곳·지금 위치·이야기 장 표시, 땅을 누르면 정보 {jm} / {jinfo[:40]}')
         await page.click('#pageClose'); await page.wait_for_timeout(150)
         check(await page.evaluate("() => document.querySelector('#page').hidden"), '여정 지도를 ✕로 닫는다')
 
@@ -1451,7 +1452,8 @@ async def main():
               f'레이드 리셋권(하루 1번)·2부 신화 보물은 부상 전엔 가방에서 못 낌·신화 제작 장비(제작 실패·성공 1.3배·강화 1.4배·+5 1.8배 상한·땅 제한) {nk.get("rreset")} {nk.get("mythLock")} {nk.get("mythNoEquip")} {nk.get("mc")}')
         # 2026-11-29 6부: 남이 보낸 world:99는 세계 최대값(WORLD_MAX)으로 다듬어진다. 땅이 12개(0~11)가 되어 10 → 11. 게임 코드(sumProg)는 그대로 맞다
         # 2026-11-30 6부: 독뫼산성이 들어와 땅이 13개(0~12) — 11 → 12
-        check(nk['uinfo'] and '"tt":""' in nk['sumBad'] and '"tw":0' in nk['sumBad'] and '"world":12' in nk['sumBad'], f'다른 용사 정보 창: 이야기·탑·결투 점수가 보이고 남이 보낸 값은 다듬는다 {nk.get("uinfo")} {nk.get("sumBad")}')
+        # 2026-11-30 6부: 눈벌이 들어와 땅이 14개(0~13) — 12 → 13
+        check(nk['uinfo'] and '"tt":""' in nk['sumBad'] and '"tw":0' in nk['sumBad'] and '"world":13' in nk['sumBad'], f'다른 용사 정보 창: 이야기·탑·결투 점수가 보이고 남이 보낸 값은 다듬는다 {nk.get("uinfo")} {nk.get("sumBad")}')
         check(nk['main'] and nk['mainOff'] and nk['brExp'], f'본캐는 배럭 효과를 받지 않음, 배럭 경험치는 엽전보다 적게 {nk}')
 
         # 6-5) 2부 부상: 바다 건너기(레벨 이어 감), 부상 레이드, 3차 전직, 장 제목 카드
@@ -1869,7 +1871,8 @@ async def main():
           const out = {n: G.PETS.length, none0: newIdx.every(i => !c0[i]), some4: newIdx.filter(i => c4[i]).length, imgs};
           Object.assign(S, JSON.parse(keep)); G.setWorld(S.world); G.refreshStats(); return out; }""")
         # 2026-11-29 6부: 새 펫 「새벽 장닭」(버들골) 하나가 늘어 펫 전체 39 → 40마리(이 점검이 보는 곤륜·부상 새 펫 8마리는 그대로)
-        check(np_['n'] == 40 and np_['none0'] and np_['some4'] >= 6 and np_['imgs'], f'부상·곤륜 펫: 1부 소환엔 안 나오고 곤륜에선 새 펫들이 나온다(그림도 그려짐) {np_}')
+        # 2026-11-30 6부: 새 펫 「눈벌 큰 삽살개」(눈벌) 하나가 더 늘어 40 → 41마리
+        check(np_['n'] == 41 and np_['none0'] and np_['some4'] >= 6 and np_['imgs'], f'부상·곤륜 펫: 1부 소환엔 안 나오고 곤륜에선 새 펫들이 나온다(그림도 그려짐) {np_}')
         # 6-8m) 퀘스트 창: 오늘의 할 일 보상을 받아도 창이 닫히지 않는다(사용자 요청)
         await page.evaluate("""() => { const G = window.__game, S = G.S; G.dailyCheck(); S.quest.dgot = []; for (const d of G.DAILY) S.quest.dp[d.key] = d.goal; G.quiet = false; G.buildTab('quest'); }""")
         await page.wait_for_timeout(200); await page.click('[data-qv=daily]'); await page.wait_for_timeout(200)
@@ -2647,7 +2650,8 @@ async def main():
         await sp.screenshot(path=str(OUT / '29i_여정지도_동해.png'))
         # 2026-11-29 6부: 땅이 12개(0~11)가 되어 여정 지도 띠 11 → 12(버들골 띠), 땅 칸 52 → 55(버들골 지역 셋). 지도 코드는 그대로 맞다
         # 2026-11-30 6부: 독뫼산성이 들어와 땅이 13개(0~12) — 띠 12 → 13(독뫼산성 띠), 땅 칸 55 → 58(독뫼산성 지역 셋). 지도 코드는 그대로 맞다
-        check(jm['bands'] == 13 and jm['w5'] and not jm['lock4'] and any('동해' in c for c in jm['chips']), f"여정 지도에 동해(4부) 띠가 생기고 곤륜 띠는 더 잠긴 모양이 아니다 {jm}")
+        # 2026-11-30 6부: 눈벌이 들어와 땅이 14개(0~13) — 띠 13 → 14(눈벌 띠). 지도 코드는 그대로 맞다
+        check(jm['bands'] == 14 and jm['w5'] and not jm['lock4'] and any('동해' in c for c in jm['chips']), f"여정 지도에 동해(4부) 띠가 생기고 곤륜 띠는 더 잠긴 모양이 아니다 {jm}")
         # 4부 전(곤륜)의 용사에게는 5차·동해 것이 보이지 않는다
         s4 = await sp.evaluate(r"""(save) => { const G = window.__game, S = G.S; G.closePage(); const old = JSON.parse(JSON.stringify(save)); old.quest.main = G.PART3_END - 3; Object.assign(S, G.mergeState(old)); G.applyWorld(); G.refreshStats(); G.setStage(S.stage);
           G.buildTab('grow'); const o = {w:S.world, ready:G.crossReady(), sea:G.seaOpen(), job5:G.jobReady(5), sk:[G.skOpen(11), G.skOpen(12)], mp:G.mpMax(), haetae:G.haetaeOpen()}; document.querySelector('#gv-job').click(); o.card5 = !!document.querySelector('#jobCard5'); document.querySelector('#gv-reb').click(); o.cross5 = !!document.querySelector('#crossCard5'); o.btn = !!document.querySelector('#crossBtn5') && !document.querySelector('#crossBtn5').disabled; G.closePage(); return o; }""", late)
@@ -3044,8 +3048,8 @@ async def main():
         check(t1['w0'] == 5 and t1['ready'] and t1['cross'] and t1['w'] == 6 and t1['cap'] == 533 and t1['stage'] == 1 and t1['lv'] == 516 and t1['name'] == '남쪽 바다' and not t1['ready2'] and t1['re'] == [6, 1, 516, 10, True],
               f"둘째 바다: 동해 이야기를 마치면 남쪽 바다로 건너가고, 레벨은 그대로 단계만 1부터(상한 533), 다시 불러와도 그대로 {t1['w']} {t1['cap']} {t1['re']}")
         # 2026-11-29 6부: 세계 최대값(WORLD_MAX)이 10 → 11(버들골)
-        # 2026-11-30 6부: 독뫼산성이 들어와 11 → 12
-        check(t1['cum'] == 816 and t1['atk'] and t1['regs'] == ['바람 섬', '인당수', '칠산 바다', '칠산 바다'] and t1['raids'] == ['외눈박이 거인', '칠산의 풍랑', '강철이'] and t1['keys'] == ['n0', 'n1', 'n2'] and t1['caps'][:3] == [516, 533, 550] and t1['wmax'] == 12,
+        # 2026-11-30 6부: 독뫼산성이 들어와 11 → 12, 눈벌이 들어와 12 → 13
+        check(t1['cum'] == 816 and t1['atk'] and t1['regs'] == ['바람 섬', '인당수', '칠산 바다', '칠산 바다'] and t1['raids'] == ['외눈박이 거인', '칠산의 풍랑', '강철이'] and t1['keys'] == ['n0', 'n1', 'n2'] and t1['caps'][:3] == [516, 533, 550] and t1['wmax'] == 13,
               f"남쪽 바다 지역 셋·레이드 셋, 새 세계에서도 능력치가 멀쩡하다(누적 레벨 표) {t1['regs']} {t1['raids']} {t1['cum']}")
         RUN_SEA = r"""(w) => { const G = window.__game, S = G.S, out = {done:[], bosses:{}, raid:{}, got:{}}; G.quiet = true; G.powK = 60; G.wipeOff = true; G.refreshStats();
           const run = (sec, until) => { for (let i = 0; i < sec * 20 && !until(); i++){ G.update(0.05); G.addTime(50); } };
@@ -3158,7 +3162,8 @@ async def main():
         await tp.screenshot(path=str(OUT / '42h_여정지도_깊은바다.png'))
         # 2026-11-29 6부: 땅이 12개(0~11)가 되어 여정 지도 띠 11 → 12(버들골 띠), 땅 칸 52 → 55(버들골 지역 셋). 지도 코드는 그대로 맞다
         # 2026-11-30 6부: 독뫼산성이 들어와 땅이 13개(0~12) — 띠 12 → 13(독뫼산성 띠), 땅 칸 55 → 58(독뫼산성 지역 셋). 지도 코드는 그대로 맞다
-        check(jm7['bands'] == 13 and jm7['w6'] and jm7['w7'] and any('남쪽 바다' in c for c in jm7['chips']) and any('깊은 바다' in c for c in jm7['chips']), f"여정 지도에 남쪽 바다·깊은 바다 띠가 있다 {jm7}")
+        # 2026-11-30 6부: 눈벌이 들어와 땅이 14개(0~13) — 띠 13 → 14(눈벌 띠). 지도 코드는 그대로 맞다
+        check(jm7['bands'] == 14 and jm7['w6'] and jm7['w7'] and any('남쪽 바다' in c for c in jm7['chips']) and any('깊은 바다' in c for c in jm7['chips']), f"여정 지도에 남쪽 바다·깊은 바다 띠가 있다 {jm7}")
         await ctxT.close()
 
         # 9-16) 물의 신화 7-2단계: 4부 딸린 콘텐츠 — 천공의 탑 301~400층(4부부터)·4부 펫 다섯·탈것 셋·넋 구슬 여섯·지느러미 날개
@@ -3246,7 +3251,8 @@ async def main():
           return out; }""", late)
         # 2026-11-29 6부: 버들골 91~95장 치장 다섯이 더해져 치장 전체 74 → 79가지(4부 46~67장 22가지 자체는 그대로)
         # 2026-11-30 6부: 독뫼산성 96~99장 치장 넷(장마다 하나)이 더해져 79 → 83가지
-        check(u2['n'] == [83, 22, 83, 7, 9, 11] and u2['parts'] == [5, 4, 4, 5, 4], f"4부 치장 22가지(46~67장, 부위 다섯에 고르게)·아바타 아홉(날개 포함)·세트 둘 {u2['n']} {u2['parts']}")
+        # 2026-11-30 6부: 눈벌 100~104장 치장 다섯(장마다 하나)이 더해져 83 → 88가지
+        check(u2['n'] == [88, 22, 88, 7, 9, 11] and u2['parts'] == [5, 4, 4, 5, 4], f"4부 치장 22가지(46~67장, 부위 다섯에 고르게)·아바타 아홉(날개 포함)·세트 둘 {u2['n']} {u2['parts']}")
         u2v = await up.evaluate(r"""() => { const G = window.__game, S = G.S, keep = JSON.stringify(S), out = {};
           const on = () => { G.refreshStats(); const o = G.setSum(); return (o.on && o.on[0] && o.on[0][0]) || ''; };
           S.equip.weapon = 19; S.gear.weapon.count[19] = Math.max(1, S.gear.weapon.count[19]); S.equip.armor = 19; S.gear.armor.count[19] = Math.max(1, S.gear.armor.count[19]); S.setPick = 'haenyeo';
@@ -4004,9 +4010,9 @@ async def main():
         check(i1['inh0'] == [True, 'weapon,armor,helm,shoulder,boots'] and i1['inh'] == [False, '44444', '15,15,15,15,15', True, True, 4] and i1['re'][6] == 4,
               f"4차 계승: 란카 길에 들어서면 대장장이가 다섯 칸 모두를 계승하고(+15부터) 능력치는 줄지 않는다 {i1['inh0']} {i1['inh']}")
         # 2026-11-29 6부: 레벨 상한 표에 버들골 칸(633)이 더해져 slice(8)가 네 칸이 되었고, 세계 최대값(WORLD_MAX)은 10 → 11. 5부 세 칸([566, 583, 700])만 앞에서 비교
-        # 2026-11-30 6부: 독뫼산성 칸(666)이 더해져 slice(8)가 다섯 칸, 세계 최대값은 11 → 12(앞 세 칸 비교는 그대로)
+        # 2026-11-30 6부: 독뫼산성 칸(666)이 더해져 slice(8)가 다섯 칸, 세계 최대값은 11 → 12(앞 세 칸 비교는 그대로). 눈벌 칸(700)이 더해져 여섯 칸, 세계 최대값 12 → 13
         check(i1['cum'] == 850 and i1['atk'] and i1['regs'] == ['단다카 숲·원숭이 나라·란카 성', '마른 강·만다라 산·젖빛 바다', '야마의 길·사천왕 문·마라의 들'] and i1['here'] == ['단다카 숲', '원숭이 나라', '란카 성', '란카 성']
-              and i1['raids'] == ['황금 사슴·잠자는 거인·열 머리 왕', '물을 가둔 뱀·둔갑한 아수라·해를 무는 머리', '사천왕의 문·마라의 군대·마라'] and i1['keys'] == ['r0r1r2', 'c0c1c2', 'u0u1u2'] and i1['caps'][:3] == [566, 583, 700] and i1['wmax'] == 12 and i1['pat'] == [False, False],
+              and i1['raids'] == ['황금 사슴·잠자는 거인·열 머리 왕', '물을 가둔 뱀·둔갑한 아수라·해를 무는 머리', '사천왕의 문·마라의 군대·마라'] and i1['keys'] == ['r0r1r2', 'c0c1c2', 'u0u1u2'] and i1['caps'][:3] == [566, 583, 700] and i1['wmax'] == 13 and i1['pat'] == [False, False],
               f"5부 지역 아홉·레이드 아홉(키 r·c·u), 새 세계에서도 능력치가 멀쩡하고, 물살·숨은 바다에서만 {i1['regs']} {i1['raids']} {i1['cum']} {i1['pat']}")
         check('수미산' in i1['q'][0] and 'Lv.' in i1['q'][1] and '수미산으로 건너기' in i1['q'][2], f"두 자리 세계 번호(10)의 퀘스트 조건 글이 맞게 나온다 {i1['q']}")
         # RUN_IND(5·6부 땅 이야기 따라가기 JS)는 파일 위쪽(모듈 수준)으로 옮겼다 — 「6부 버들골」 묶음이 test_part.py로 따로도 돌 수 있게
@@ -4073,8 +4079,8 @@ async def main():
               f"5부 신화 보물 넷: 파사석(재사용)·금강저(공격력)·영약 호리병(회복)이 듣고, 구슬 그물의 구슬은 가진 보물 {i5['n']}개 × 2%만큼 모든 보물 효과를 키운다(×{i5['k']:.2f}) {i5['got4']} {i5['off']}")
         check(i5['pend'] and i5['say0'] and i5['pick'] and i5['say1'] and not i5['again'] and i5['fk'] == 1 and 'f_yamaB' in i5['title'] and 'f_yamaA' not in i5['title'] and i5['re'][:2] == [1, 2] and i5['re'][3:5] == [10, i4['st']] and i5['re'][5] >= 600 and i5['re'][6] == 10,
               f"갈림길(84장 야마의 물음): 한 번만 고르고, 고른 답이 연출 대사의 {{yama}} 자리에 들어가고, 별호를 얻고, 저장해도 그대로 {i5['pend']} {i5['pick']} {i5['again']} {i5['title']} {i5['re']}")
-        check(i5['mem'][0] is True and i5['mem'][1] == 386 and i5['mem'][2] == 83 and i5['mem'][3] == 100 and i5['opens'] == 23,
-              f"5부 이야기 83개·장 제목 23개가 들어 있고(전체 이야기는 6부 39개가 더해져 386, 장 제목은 6부 버들골 5장 + 독뫼산성 4장이 더해져 100), 90장을 마치면 환생의 기억 「나중에」는 닫힌다(여는 연출 {i5['opens']}/23장) {i5['mem']}")
+        check(i5['mem'][0] is True and i5['mem'][1] == 407 and i5['mem'][2] == 83 and i5['mem'][3] == 105 and i5['opens'] == 23,
+              f"5부 이야기 83개·장 제목 23개가 들어 있고(전체 이야기는 6부 60개가 더해져 407, 장 제목은 6부 버들골 5장 + 독뫼산성 4장 + 눈벌 5장이 더해져 105 — 2026-11-30 눈벌이 들어와 386 → 407, 100 → 105), 90장을 마치면 환생의 기억 「나중에」는 닫힌다(여는 연출 {i5['opens']}/23장) {i5['mem']}")
         check(not i5['cutBad'] and not i5['noCut'] and i5['cutN'] >= 150,
               f"5부 연출 {i5['cutN']}컷(퀘스트) + 여는 연출: 배경·인물·말한 사람 열쇠가 모두 게임에 있다 {i5['cutBad'][:6]} {i5['noCut'][:4]}")
         for nm, stg in (('48g_수미산_야마의길.png', 5), ('48h_수미산_사천왕문.png', 15), ('48i_수미산_마라의들.png', 25)):
@@ -4105,7 +4111,8 @@ async def main():
         await ip.screenshot(path=str(OUT / '48m_여정지도_천축.png'))
         # 2026-11-29 6부: 땅이 12개(0~11)가 되어 여정 지도 띠 11 → 12(버들골 띠), 땅 칸 52 → 55(버들골 지역 셋). 지도 코드는 그대로 맞다
         # 2026-11-30 6부: 독뫼산성이 들어와 땅이 13개(0~12) — 띠 12 → 13(독뫼산성 띠), 땅 칸 55 → 58(독뫼산성 지역 셋). 지도 코드는 그대로 맞다
-        check(jm9['bands'] == 13 and all(jm9['w']) and any('란카 길' in c for c in jm9['chips']) and any('수미산' in c for c in jm9['chips']), f"여정 지도에 란카 길·젖의 바다·수미산 띠가 있다 {jm9}")
+        # 2026-11-30 6부: 눈벌이 들어와 땅이 14개(0~13) — 띠 13 → 14(눈벌 띠). 지도 코드는 그대로 맞다
+        check(jm9['bands'] == 14 and all(jm9['w']) and any('란카 길' in c for c in jm9['chips']) and any('수미산' in c for c in jm9['chips']), f"여정 지도에 란카 길·젖의 바다·수미산 띠가 있다 {jm9}")
         # 3부 용사(곤륜)에게는 5부 건너기 카드·화면 톤이 없다
         i6 = await ip.evaluate(r"""(save) => { const G = window.__game, S = G.S; G.closePage(); Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '천축용사'; G.refreshStats(); G.setStage(S.stage); G.applyWorld(); G.buildTab('grow'); const b = document.querySelector('#gv-reb'); if (b) b.click();
           return {w:S.world, card:[8, 9, 10].some(w => !!document.querySelector('#crossCard' + w)), india:document.body.classList.contains('india'), ind:G.indOpen(), gen:G.refineGen()}; }""", late)
@@ -4348,7 +4355,8 @@ async def main():
               f"5부 끝 용사: 아기 독수리 왕·흰 코끼리·자타유·사비트리·나치케타를 모두 받고, 소환에 네 펫(아기 코끼리 포함)·상자에 아바타 넷 {k3['own']} {k3['pet']} {k3['av']} {k3['cap']}")
         # 2026-11-29 6부: 이 점검은 5부 치장(68~90장) 23가지를 본다. 91~95장 치장 다섯(버들골)이 더해져 전체는 74 → 79, 5부 몫을 세는 곳은 90장까지로 막아 둠
         # 2026-11-30 6부: 96~99장 치장 넷(독뫼산성)이 더해져 전체 79 → 83
-        check(k3['n'][:3] == [83, 23, 83] and k3['n'][3] == {'guard': 5, 'tassel': 5, 'shoe': 5, 'belt': 4, 'foot': 4} and k3['named'] and k3['adj'],
+        # 2026-11-30 6부: 100~104장 치장 다섯(눈벌)이 더해져 전체 83 → 88
+        check(k3['n'][:3] == [88, 23, 88] and k3['n'][3] == {'guard': 5, 'tassel': 5, 'shoe': 5, 'belt': 4, 'foot': 4} and k3['named'] and k3['adj'],
               f"치장 23가지(68~90장, 토시 5·무기 술 5·버선 5·허리띠 4·발밑 빛 4)·금방울 토시·공작 깃 허리띠·연꽃 발밑 빛, 이웃한 장은 부위가 겹치지 않는다 {k3['n']} {k3['named']} {k3['adj']}")
         check(k3['drop'][0] and k3['drop'][1] and k3['drop'][2] == 0 and k3['drop'][3] and k3['drop'][4] and k3['gp'][1] == 7 and k3['gp'][2] == '영물' and k3['gp'][3] == '유물',
               f"5부 치장은 사냥터에서 90장까지 나오고(영물 등급은 안 나옴), 영물이 6번째 등급이다 {k3['drop']} {k3['gp']}")
@@ -6881,20 +6889,24 @@ async def main():
         #     · 이야기 수 370 → 386(96~99장 16개). 「이야기 끝」 번호가 셋 — 5부 끝 347 · 버들골 끝 370 · 독뫼산성 끝 386(PART6B_END)
         #     · 땅 표 두 줄 → 세 줄(10 347 · 11 370 · 12 386). 끝없는 신화 땅(ENDLESS_W) 11 → 12(임시 — 눈벌이 들어오면 13), 세계 최대(WORLD_MAX) 11 → 12 (가짜 환경은 12 → 13)
         #     · 격자 이야기 번호에 385·386, 세계에 12(가짜 환경은 13까지)를 더해 새 땅도 같은 규칙으로 견줌(상태 수 2592 → 4032, 가짜 3024 → 4608)
+        #   [2026-11-30 갱신 2 — 6부 눈벌(세계 13, 100~104장)이 들어와 6부가 끝남] 기대값을 이렇게 고쳤다(게임이 바뀐 것이지 시험이 약해진 게 아님):
+        #     · 이야기 수 386 → 407(100~104장 21개). 「이야기 끝」 번호가 넷 — 5부 끝 347 · 버들골 끝 370 · 독뫼산성 끝 386 · 눈벌 끝 407(PART6_END)
+        #     · 땅 표 세 줄 → 네 줄(10 347 · 11 370 · 12 386 · 13 407). 끝없는 신화 땅(ENDLESS_W) 12 → 13(임시 — 7부가 들어오면 옮김), 세계 최대(WORLD_MAX) 12 → 13 (가짜 환경은 13 → 14)
+        #     · 격자 이야기 번호에 406·407, 세계에 13(가짜 환경은 14까지)을 더해 새 땅도 같은 규칙으로 견줌(상태 수 4032 → 5760, 가짜 4608 → 6480)
         FRAME1 = r"""(arg) => {
-          const [save, fake] = arg, G = window.__game, S = G.S, keep = JSON.stringify(S), L = G.MAIN_Q.length, P5 = G.PART5_END, LE = {10:G.PART5_END, 11:G.PART6A_END, 12:G.PART6B_END}, EW = G.ENDLESS_W, o = {bad:[]};
+          const [save, fake] = arg, G = window.__game, S = G.S, keep = JSON.stringify(S), L = G.MAIN_Q.length, P5 = G.PART5_END, LE = {10:G.PART5_END, 11:G.PART6A_END, 12:G.PART6B_END, 13:G.PART6_END}, EW = G.ENDLESS_W, o = {bad:[]};
           G.quiet = true; G.noFork = true; G.noInh = true; G.luck = 0.99;
           const eq = (a, b, ...tag) => { if (JSON.stringify(a) !== JSON.stringify(b) && o.bad.length < 6) o.bad.push([tag, a, b]); };
           // (c) 이름 붙은 값
           o.c = {sumiW:G.SUMI_W, sumiCap:G.SUMI_CAP, endless:G.ENDLESS_W, sv:G.STORY_SV, svEnd:G.SV_END[9], p5:G.PART5_END, mythSv:G.MYTH_SV, wmax:G.WORLD_MAX, build:G.SAVE_BUILD_, land:Object.keys(G.LAND_END).join(), landV:G.LAND_END[10],
-            landV2:G.LAND_END[11], landV3:G.LAND_END[12], p6a:G.PART6A_END, p6b:G.PART6B_END, len:L, p6story:G.MAIN_Q.slice(G.PART5_END, G.PART6A_END).every(q => q.ch >= 91 && q.ch <= 95), p6bstory:G.MAIN_Q.slice(G.PART6A_END, G.PART6B_END).every(q => q.ch >= 96 && q.ch <= 99),
+            landV2:G.LAND_END[11], landV3:G.LAND_END[12], landV4:G.LAND_END[13], p6a:G.PART6A_END, p6b:G.PART6B_END, p6:G.PART6_END, len:L, p6story:G.MAIN_Q.slice(G.PART5_END, G.PART6A_END).every(q => q.ch >= 91 && q.ch <= 95), p6bstory:G.MAIN_Q.slice(G.PART6A_END, G.PART6B_END).every(q => q.ch >= 96 && q.ch <= 99), p6cstory:G.MAIN_Q.slice(G.PART6B_END, G.PART6_END).every(q => q.ch >= 100 && q.ch <= 104),
             up:[0, 9, 10, 11, 16].map(w => G.inSumiUp(w)), story:G.MAIN_Q.slice(0, G.PART5_END).every(q => q.ch <= 90) && G.MAIN_Q.slice(G.PART5_END).every(q => q.ch >= 91), dq:G.defaultState().quest.myth, db:G.defaultState().saveBuild, dsv:G.defaultState().quest.sv};
-          // (a) 옛 식과 새 값을 격자로 견준다 — 세계 0~12(가짜 환경은 13까지). 수미산 이상(w ≥ 10)은 모두 같은 규칙이고, 잡몹 덜기만 그 땅 이야기 끝 번호(LE: 10 → 347, 11 → 370, 12 → 386)를 넘었을 때(없는 땅은 1)
+          // (a) 옛 식과 새 값을 격자로 견준다 — 세계 0~13(가짜 환경은 14까지). 수미산 이상(w ≥ 10)은 모두 같은 규칙이고, 잡몹 덜기만 그 땅 이야기 끝 번호(LE: 10 → 347, 11 → 370, 12 → 386, 13 → 407)를 넘었을 때(없는 땅은 1)
           const OLD = {realm:(w, lv) => w >= 10 && lv >= 700, gate:(w, lv, tl) => w >= 10 && lv >= 700 ? Math.max(lv, 700 + tl) : lv, trans:(w, m) => w >= 10 && m >= 347, field:(w, m, st) => w >= 10 && LE[w] != null && m >= LE[w] && st > 40 ? 0.2 : 1,
             tower:(w, lv, tw) => w >= 10 && lv >= 600 && tw >= 500 ? 600 : w >= 8 ? 500 : w >= 5 ? 400 : 300};
           const TR = G.REALM_TRIALS.map((_, k) => k), RD = G.TRANS_RAIDS.map((_, k) => k);
           let n = 0;
-          for (const w of (fake ? [0, 4, 8, 9, 10, 11, 12, 13] : [0, 4, 8, 9, 10, 11, 12])) for (const lv of [100, 600, 699, 700]) for (const tl of [0, 40, 100]) for (const m of [0, 346, 347, 354, 369, 370, 385, 386]) for (const st of [1, 40, 41]) for (const tw of [0, 500]) {
+          for (const w of (fake ? [0, 4, 8, 9, 10, 11, 12, 13, 14] : [0, 4, 8, 9, 10, 11, 12, 13])) for (const lv of [100, 600, 699, 700]) for (const tl of [0, 40, 100]) for (const m of [0, 346, 347, 354, 369, 370, 385, 386, 406, 407]) for (const st of [1, 40, 41]) for (const tw of [0, 500]) {
             S.world = w; S.level = lv; S.trans.lv = tl; S.quest.main = m; S.stage = st; S.tower.best = tw; n++;
             const ew = w;
             const exp = [OLD.realm(ew, lv), OLD.gate(ew, lv, tl), OLD.trans(ew, m), OLD.field(ew, m, st), OLD.tower(ew, lv, tw), TR.map(k => OLD.realm(ew, lv) && tl >= G.REALM_TRIALS[k].dan), RD.map(k => OLD.trans(ew, m) && lv >= G.TRANS_RAIDS[k].lv)];
@@ -6902,11 +6914,11 @@ async def main():
             eq(got, exp, 'grid', w, lv, tl, m, st, tw);
           }
           o.n = n; S.world = 10; S.level = 700; S.trans.lv = 0; S.quest.main = L; S.stage = 1; S.tower.best = 0;
-          const W2 = G.ENDLESS_W, CAP2 = G.LV_CAP[W2];   // 끝없는 신화를 하는 땅(지금 독뫼산성 12)과 그 땅 만렙(666)
+          const W2 = G.ENDLESS_W, CAP2 = G.LV_CAP[W2];   // 끝없는 신화를 하는 땅(지금 눈벌 13)과 그 땅 만렙(700)
           // (b) 저장 읽기: 이야기 판 9 저장이 10으로 오르고 끝없는 신화 횟수는 myth로, 번호·글·보상은 그대로
           const mk = f => { const raw = JSON.parse(JSON.stringify(save)); f(raw); return G.mergeState(raw); };
           const qv = ms => [ms.quest.main, ms.quest.myth, ms.quest.sv];
-          const mq = ms => { Object.assign(S.quest, ms.quest); S.quest.main = L; const q = G.mainQuest(); return [q.t, q.k, q.n, q.gems, q.ts || 0, q.ch, q.i]; };   // 이야기(91~99장)를 모두 마친 뒤(main = 이야기 끝)의 끝없는 신화 글
+          const mq = ms => { Object.assign(S.quest, ms.quest); S.quest.main = L; const q = G.mainQuest(); return [q.t, q.k, q.n, q.gems, q.ts || 0, q.ch, q.i]; };   // 이야기(91~104장)를 모두 마친 뒤(main = 이야기 끝)의 끝없는 신화 글
           const wantMyth = k => ['끝없는 신화 ' + k, 's' + EW, 40 + 2 * k, k >= 5 ? 500 : 5000 + 300 * k, k >= 5 ? G.TRANS.questGive : 0, -1, L + k - 1];
           o.myth = [];
           for (const k of [0, 1, 4, 5, 12, 109]){
@@ -6954,12 +6966,12 @@ async def main():
         fsave = json.loads((ROOT / 'tools' / 'beta_saves' / '90_musa_ind3_end.json').read_text(encoding='utf-8'))['save']
         f1 = await fpg.evaluate(FRAME1, [fsave, False])
         fc = f1['c']
-        check(fc['sumiW'] == 10 and fc['sumiCap'] == 700 and fc['endless'] == 12 and fc['sv'] == 10 and fc['svEnd'] == 347 and fc['p5'] == 347 and fc['p6a'] == 370 and fc['p6b'] == 386 and fc['len'] == 386 and fc['mythSv'] == 9 and fc['wmax'] == 12 and fc['build'] == 6 and fc['dq'] == 0 and fc['db'] == 6 and fc['dsv'] == 10,
-              f"틀 ①: 수미산 번호 10 · 수미산 만렙 700 · 끝없는 신화 땅 12(독뫼산성) · 세계 최대 12 · 이야기 판 10 · 판 끝(9판) 347 · 5부 끝 347 · 6부 첫 땅 끝 370 · 둘째 땅 끝 386 = 이야기 수 · 저장 판 6 · 새 칸 myth 기본 0 {fc}")
-        check(fc['up'] == [False, False, True, True, True] and fc['land'] == '10,11,12' and fc['landV'] == 347 and fc['landV2'] == 370 and fc['landV3'] == 386 and fc['story'] and fc['p6story'] and fc['p6bstory'],
-              f"틀 ①: 「수미산 이상」은 10 이상(9는 아님) · 땅별 이야기 끝 표는 수미산 347·버들골 370·독뫼산성 386 세 줄 · 5부 끝 앞은 90장 이하 이야기, 뒤는 91~95장(버들골)·96~99장(독뫼산성) {fc['up']} {fc['land']} {fc['story']} {fc['p6story']} {fc['p6bstory']}")
-        check(f1['n'] == 4032, f"틀 ①: 옛 식과 견준 상태 수(7세계 × 4레벨 × 3경지 × 8이야기 번호 × 3단계 × 2탑) {f1['n']}")
-        check(not f1['bad'], f"틀 ①: 경지·초월·시험·탑·잡몹 덜기의 열림 값(세계 0~12 × 레벨 × 경지 단 × 이야기 번호 × 단계 × 탑 층)이 옛 식(수미산 이상은 같은 규칙, 잡몹 덜기는 땅 이야기 끝 번호 기준)과 모두 같고, 끝없는 신화 판 옮기기·번호·글·받기·경지 저장이 그대로다 {f1['bad']}")
+        check(fc['sumiW'] == 10 and fc['sumiCap'] == 700 and fc['endless'] == 13 and fc['sv'] == 10 and fc['svEnd'] == 347 and fc['p5'] == 347 and fc['p6a'] == 370 and fc['p6b'] == 386 and fc['p6'] == 407 and fc['len'] == 407 and fc['mythSv'] == 9 and fc['wmax'] == 13 and fc['build'] == 6 and fc['dq'] == 0 and fc['db'] == 6 and fc['dsv'] == 10,
+              f"틀 ①: 수미산 번호 10 · 수미산 만렙 700 · 끝없는 신화 땅 13(눈벌) · 세계 최대 13 · 이야기 판 10 · 판 끝(9판) 347 · 5부 끝 347 · 6부 첫 땅 끝 370 · 둘째 땅 끝 386 · 셋째 땅 끝(6부 끝) 407 = 이야기 수 · 저장 판 6 · 새 칸 myth 기본 0 {fc}")
+        check(fc['up'] == [False, False, True, True, True] and fc['land'] == '10,11,12,13' and fc['landV'] == 347 and fc['landV2'] == 370 and fc['landV3'] == 386 and fc['landV4'] == 407 and fc['story'] and fc['p6story'] and fc['p6bstory'] and fc['p6cstory'],
+              f"틀 ①: 「수미산 이상」은 10 이상(9는 아님) · 땅별 이야기 끝 표는 수미산 347·버들골 370·독뫼산성 386·눈벌 407 네 줄 · 5부 끝 앞은 90장 이하 이야기, 뒤는 91~95장(버들골)·96~99장(독뫼산성)·100~104장(눈벌) {fc['up']} {fc['land']} {fc['story']} {fc['p6story']} {fc['p6bstory']} {fc['p6cstory']}")
+        check(f1['n'] == 5760, f"틀 ①: 옛 식과 견준 상태 수(8세계 × 4레벨 × 3경지 × 10이야기 번호 × 3단계 × 2탑) {f1['n']}")
+        check(not f1['bad'], f"틀 ①: 경지·초월·시험·탑·잡몹 덜기의 열림 값(세계 0~13 × 레벨 × 경지 단 × 이야기 번호 × 단계 × 탑 층)이 옛 식(수미산 이상은 같은 규칙, 잡몹 덜기는 땅 이야기 끝 번호 기준)과 모두 같고, 끝없는 신화 판 옮기기·번호·글·받기·경지 저장이 그대로다 {f1['bad']}")
         # 화면: 끝없는 신화 중인 용사의 퀘스트 카드 번호(myth 11 → 「끝없는 신화 12」), 한 번 받으면 13
         await fpg.evaluate("() => { const G = window.__game, S = G.S; G.quiet = true; G.closePage(); S.world = G.ENDLESS_W; S.level = G.LV_CAP[G.ENDLESS_W]; S.best['s' + G.ENDLESS_W] = 99999; S.quest.main = G.MAIN_Q.length; S.quest.myth = 11; S.quest.tut = -1; G.update(0.05); G.render(); }")
         await tab(fpg, 'quest'); await fpg.wait_for_timeout(500)
@@ -6969,12 +6981,12 @@ async def main():
         check(qn0 == '끝없는 신화 12' and qt0 == '끝없는 신화 12' and qn1 == '끝없는 신화 13' and qt1 == '끝없는 신화 13', f"틀 ①: [퀘스트] 카드의 끝없는 신화 번호가 myth에서 이어지고 받으면 하나 오른다 {qn0}/{qt0} → {qn1}/{qt1}")
         await fpg.evaluate("() => { const G = window.__game; G.closePage(); }")
         await ctxF.close()
-        # 가짜 환경: LV_CAP에 한 칸(다음 땅 자리)을 더해 WORLD_MAX를 13으로 올린 임시 사본 — (가) 조건·끝없는 신화 땅이 안 움직이고, 세계 13도 수미산 이상으로 셈한다(6부 독뫼산성이 들어와 12 → 13으로 한 칸 올림)
+        # 가짜 환경: LV_CAP에 한 칸(다음 땅 자리)을 더해 WORLD_MAX를 14로 올린 임시 사본 — (가) 조건·끝없는 신화 땅이 안 움직이고, 세계 14도 수미산 이상으로 셈한다(6부 눈벌이 들어와 13 → 14로 한 칸 올림)
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
-        cap_old = 'const LV_CAP = [100, 200, 300, 400, 500, 516, 533, 550, 566, 583, 700, 633, 666];'
+        cap_old = 'const LV_CAP = [100, 200, 300, 400, 500, 516, 533, 550, 566, 583, 700, 633, 666, 700];'
         assert cap_old in html, 'LV_CAP 줄이 바뀌었어요 — 틀 ① 가짜 환경 시험을 고쳐 주세요'
         fake_path = OUT / '_wmax11.html'
-        fake_path.write_text(html.replace(cap_old, cap_old.replace('666];', '666, 700];')), encoding='utf-8')
+        fake_path.write_text(html.replace(cap_old, cap_old.replace('666, 700];', '666, 700, 720];')), encoding='utf-8')
         ctxG = await browser.new_context(viewport={'width': 390, 'height': 844})
         gpg = await ctxG.new_page()
         watch(gpg, errors, '틀① 가짜11 ')
@@ -6982,9 +6994,9 @@ async def main():
         await gpg.goto(fake_url); await gpg.evaluate("() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} Storage.prototype.setItem = function(){}; }"); await gpg.goto(fake_url); await gpg.wait_for_timeout(800)
         f2 = await gpg.evaluate(FRAME1, [fsave, True])
         fc2 = f2['c']
-        check(fc2['wmax'] == 13 and fc2['sumiW'] == 10 and fc2['sumiCap'] == 700 and fc2['endless'] == 12 and fc2['sv'] == 10 and fc2['p5'] == 347 and fc2['p6a'] == 370 and fc2['p6b'] == 386 and fc2['up'] == [False, False, True, True, True],
-              f"틀 ① 가짜 환경(WORLD_MAX 13): 수미산 번호·만렙 700·끝없는 신화 땅(12)·5부 끝·6부 첫·둘째 땅 끝은 그대로 {fc2}")
-        check(not f2['bad'] and f2['n'] == 4608, f"틀 ① 가짜 환경(WORLD_MAX 13): 같은 격자(세계 13 포함)에서 (가) 조건이 옛 식 그대로, 세계 13은 수미산과 같은 규칙(잡몹 덜기는 그 땅 줄이 없어 1)이고 끝없는 신화 글은 그대로 's12' {f2['bad']}")
+        check(fc2['wmax'] == 14 and fc2['sumiW'] == 10 and fc2['sumiCap'] == 700 and fc2['endless'] == 13 and fc2['sv'] == 10 and fc2['p5'] == 347 and fc2['p6a'] == 370 and fc2['p6b'] == 386 and fc2['p6'] == 407 and fc2['up'] == [False, False, True, True, True],
+              f"틀 ① 가짜 환경(WORLD_MAX 14): 수미산 번호·만렙 700·끝없는 신화 땅(13)·5부 끝·6부 첫·둘째·셋째 땅 끝은 그대로 {fc2}")
+        check(not f2['bad'] and f2['n'] == 6480, f"틀 ① 가짜 환경(WORLD_MAX 14): 같은 격자(세계 14 포함)에서 (가) 조건이 옛 식 그대로, 세계 14는 수미산과 같은 규칙(잡몹 덜기는 그 땅 줄이 없어 1)이고 끝없는 신화 글은 그대로 's13' {f2['bad']}")
         await ctxG.close()
         fake_path.unlink()
 
@@ -7106,8 +7118,8 @@ async def main():
           out.mig = [S.quest.main, S.quest.myth, S.quest.sv, G.MAIN_Q[S.quest.main].ch, G.MAIN_Q[S.quest.main].t, S.world, G.MAIN_Q[S.quest.main].k, S.level];
           out.pre = [document.body.classList.contains('people'), G.crossReady(), G.WORLD_NAME[12], G.LV_CAP[12], G.WORLD_MAX];
           // ① 연출: 96장부터 열쇠(배경·인물·말한 사람)가 모두 게임에 있고, 이야기 16개 모두 연출이 있다
-          out.cutBad = G.cutCheck(96); out.n = G.MAIN_Q.filter(q => q.ch >= 96).length; out.noCut = G.MAIN_Q.filter(q => q.ch >= 96 && !q.c && !q.cs).map(q => q.t);
-          out.cutN = G.MAIN_Q.filter(q => q.ch >= 96).reduce((n, q) => n + (q.cs ? q.cs.length : q.c ? 1 : 0), 0); out.open96 = (G.CH_OPEN[96] || []).length; out.chs = [96, 97, 98, 99].map(c => G.CHAPTERS[c]);
+          out.cutBad = G.cutCheck(96); out.n = G.MAIN_Q.filter(q => q.ch >= 96 && q.ch <= 99).length; out.noCut = G.MAIN_Q.filter(q => q.ch >= 96 && q.ch <= 99 && !q.c && !q.cs).map(q => q.t);   // 2026-11-30 눈벌(100~104장, 21개)이 뒤에 붙어 이 묶음(독뫼산성)은 96~99장(`ch <= 99`)만 센다(cutCheck(96)은 끝까지 보는 더 넓은 검사라 그대로)
+          out.cutN = G.MAIN_Q.filter(q => q.ch >= 96 && q.ch <= 99).reduce((n, q) => n + (q.cs ? q.cs.length : q.c ? 1 : 0), 0); out.open96 = (G.CH_OPEN[96] || []).length; out.chs = [96, 97, 98, 99].map(c => G.CHAPTERS[c]);
           out.themes = G.SEAS[12].regions.map(r => [r.theme, !!G.THEMES[r.theme], !!G.ISO_THEME[r.theme]]);
           out.perCh = [96, 97, 98, 99].map(c => G.MAIN_Q.filter(q => q.ch === c).length);
           out.mythHave = G.MYTHS.filter(m => S.myth[m.k] > 0).length; out.tti0 = S.myth.tti || 0; out.av0 = !!S.av.own.c_uibyeong;
@@ -7121,7 +7133,7 @@ async def main():
         d0['card'] = await dp.evaluate("() => { const c = document.querySelector('#crossCard12'); if (c) c.scrollIntoView({block:'center'}); return c ? c.textContent.replace(/\\s+/g, ' ').trim() : ''; }")
         await dp.wait_for_timeout(300)
         await dp.screenshot(path=str(OUT / '6f-3_독뫼산성_건너기카드.png'))
-        check(d0['mig'] == [370, 2, 10, 96, '산성으로', 11, 'world', 633] and d0['pre'] == [True, True, '독뫼산성', 666, 12],
+        check(d0['mig'] == [370, 2, 10, 96, '산성으로', 11, 'world', 633] and d0['pre'] == [True, True, '독뫼산성', 666, 13],   # 2026-11-30 마지막 값은 세계 표 길이 `WORLD_MAX` — 눈벌이 들어와 12 → 13
               f"6부 ⑥ 옛 저장: 버들골 이야기(95장)를 마친 용사(이야기 370개·신화 보물 둘)가 96장 첫 퀘스트 「산성으로」로 이어지고(레벨 633 그대로) 버들골 끝에서 건널 수 있다 {d0['mig']} {d0['pre']}")
         check(not d0['cutBad'] and not d0['noCut'] and d0['n'] == 16 and d0['perCh'] == [4, 4, 4, 4] and d0['cutN'] >= 40 and d0['open96'] == 0 and d0['chs'] == ['96장 · 무너진 성', '97장 · 그날의 성문', '98장 · 쇠를 먹는 것', '99장 · 빈손의 길']
               and all(c for _, _, c in d0['themes']) and all(b for t, b, _ in d0['themes'] if t != 'kurama'),   # 성 오르는 길은 이미 있는 구라마 지도라 쿼터뷰 표(ISO_THEME)에만 있다(평면 표는 연출 배경 전용 — 쓰이지 않음)
@@ -7179,8 +7191,8 @@ async def main():
         p6b = await dp.evaluate(RUN_IND, 12)
         await dp.wait_for_timeout(700)
         p6b['title'] = await dp.evaluate("() => { const S = window.__game.S; return ['saram', 'p6a', 'p6b'].filter(k => S.title.own[k]); }")
-        check(not p6b.get('stuck') and p6b['q'] == p6b['end'] == 386 and p6b['w'] == 12 and p6b['chs'] == [96, 97, 98, 99] and p6b['next'] == '끝없는 신화 3' and p6b['nextK'] == 's12' and p6b['lv'] == 666 and p6b['cap'] == 666 and p6b['regs'] == ['성 오르는 길', '무너진 성벽', '닫힌 성문'] and p6b['st'] >= 41,
-              f"6부 ② 96장부터 99장까지 이야기 16개가 단계·레벨 문에 안 막히고 이어지고(진짜 보스·레이드 싸움) 끝나면 끝없는 신화 3번째(옛 저장의 2번 + 1)로 이어진다 {p6b.get('stuck')} {p6b['q']}/{p6b['end']} {p6b['chs']} {p6b['next']} Lv{p6b['lv']} {p6b['st']}단계")
+        check(not p6b.get('stuck') and p6b['q'] == p6b['end'] == 386 and p6b['w'] == 12 and p6b['chs'] == [96, 97, 98, 99] and p6b['next'] == '혼자 가는 눈길' and p6b['nextK'] == 'world' and p6b['lv'] == 666 and p6b['cap'] == 666 and p6b['regs'] == ['성 오르는 길', '무너진 성벽', '닫힌 성문'] and p6b['st'] >= 41,
+              f"6부 ② 96장부터 99장까지 이야기 16개가 단계·레벨 문에 안 막히고 이어지고(진짜 보스·레이드 싸움) 끝나면 100장 첫 퀘스트 「혼자 가는 눈길」(눈벌로 건너기)로 이어진다 — 2026-11-30 눈벌이 들어와 「끝없는 신화 3번째」에서 바뀜(깬 횟수 2는 quest.myth에 그대로) {p6b.get('stuck')} {p6b['q']}/{p6b['end']} {p6b['chs']} {p6b['next']} Lv{p6b['lv']} {p6b['st']}단계")
         check(p6b['bosses'].get('10') == '길목의 녹슨 창잡이' and p6b['bosses'].get('16') == '창 든 옛 동무' and p6b['bosses'].get('20') == '성벽 도깨비 두목' and p6b['bosses'].get('40') == '성의 불가사리' and all('수문장' in p6b['bosses'].get(k, '') for k in ('9', '19', '39')),
               f"6부 ② 이야기 속 보스: 10단계 「길목의 녹슨 창잡이」(96장)·16단계 「창 든 옛 동무」(97장)·20단계 「성벽 도깨비 두목」(98장)·40단계 「성의 불가사리」(99장), 9번째 단계마다 수문장 {p6b['bosses']}")
         check(all(p6b['raid'].get(k, {}).get('start') and p6b['raid'][k]['open'] and not p6b['raid'][k]['early'] and p6b['raid'][k]['first'] for k in ('f0', 'f1', 'f2')) and [p6b['raid'][k]['boss'] for k in ('f0', 'f1', 'f2')] == ['그날의 원귀들', '성의 불가사리', '다 자란 불가사리'],
@@ -7211,6 +7223,137 @@ async def main():
         check(cut96 and cut99 and all((OUT / n).exists() for n in ('6f-1_독뫼산성_1-1.png', '6f-2_독뫼산성_닫힌성문.png', '6f-3_독뫼산성_건너기카드.png', '6f-4_독뫼산성_불가사리보스.png', '6f-5_독뫼산성_레이드.png', '6f-6_96장_산성으로.png', '6f-7_99장_손목띠.png', '6f-8_의병철릭_용사.png')),
               f"6부 화면: 96장 첫 연출·99장 손목 띠 연출이 실제로 뜨고, 캡처 8장(6f-1~8)이 저장됐다 {cut96} {cut99}")
         await ctxD.close()
+
+        # 6부 눈벌(2026-11-30): 셋째(마지막) 땅(세계 13 · 100~104장 · 이야기 21개)을 「넣기」까지 — 수치는 설계서 [후보] 그대로(튜닝 아님 — 단 세기 `CONT[13]`만 시뮬로 220·0.20 → 218·0.15, 아래 세기 기대값 참고). 건너기·사냥터·레이드·이야기·보상·연출이 막히지 않는지 본다
+        #   ① 연출 열쇠(cutCheck 100~)와 연출 수 ② 이야기 21개가 단계·레벨 문에 안 막힘(진짜 보스·레이드 싸움) ③ 건너기·1단계 몬스터·잡몹 표(tkHas)·레벨 문 ④ 레이드 셋 + 입문 레이드
+        #   ⑤ 새 보상(이름 적은 군적·눈벌 털벙거지 차림·눈벌 늙은 범·솔방울·눈벌 큰 삽살개·별호)이 저장→불러오기에서 남고 군적이 엽전·경험치를 늘림 ⑥ 독뫼산성을 마친 옛 저장(99장 끝, 이야기 386개)이 100장 첫 퀘스트로 이어짐 · 화면 캡처 6g-*.png
+        ctxE = await browser.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2)
+        ep = await ctxE.new_page()
+        watch(ep, errors, '눈벌 ')
+        await fresh(ep)
+        await signup(ep, 'p6ctest', 'abcd', '눈길용사')
+        await ep.wait_for_timeout(500)
+        P6C_LOAD = r"""(save) => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true;
+          // ⑥ 독뫼산성 이야기(99장)를 마치고 끝없는 신화 없이 서 있던 저장(main = 386, 이야기 판 10) → 100장 첫 퀘스트
+          Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '눈길용사'; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld();
+          out.mig = [S.quest.main, S.quest.myth, S.quest.sv, G.MAIN_Q[S.quest.main].ch, G.MAIN_Q[S.quest.main].t, S.world, G.MAIN_Q[S.quest.main].k, S.level];
+          out.pre = [document.body.classList.contains('people'), G.crossReady(), G.WORLD_NAME[13], G.LV_CAP[13], G.WORLD_MAX];
+          // ① 연출: 100장부터 열쇠(배경·인물·말한 사람)가 모두 게임에 있고, 이야기 21개 모두 연출이 있다
+          out.cutBad = G.cutCheck(100); out.n = G.MAIN_Q.filter(q => q.ch >= 100 && q.ch <= 104).length; out.noCut = G.MAIN_Q.filter(q => q.ch >= 100 && q.ch <= 104 && !q.c && !q.cs).map(q => q.t);
+          out.cutN = G.MAIN_Q.filter(q => q.ch >= 100 && q.ch <= 104).reduce((n, q) => n + (q.cs ? q.cs.length : q.c ? 1 : 0), 0); out.open100 = (G.CH_OPEN[100] || []).length; out.chs = [100, 101, 102, 103, 104].map(c => G.CHAPTERS[c]);
+          out.themes = G.SEAS[13].regions.map(r => [r.theme, !!G.THEMES[r.theme], !!G.ISO_THEME[r.theme]]);
+          out.perCh = [100, 101, 102, 103, 104].map(c => G.MAIN_Q.filter(q => q.ch === c).length);
+          out.mythHave = G.MYTHS.filter(m => S.myth[m.k] > 0).length; out.gj0 = S.myth.gunjeok || 0; out.av0 = !!S.av.own.c_nunbeol; out.soul0 = [!!S.soul.own.oldbeom, !!S.soul.own.solbang];
+          return out; }"""
+        p6csave = json.loads((ROOT / 'docs' / 'patch-sea' / 'sim' / 'save_musa_p6b.json').read_text(encoding='utf-8'))
+        e0 = await ep.evaluate(P6C_LOAD, p6csave)
+        await ep.wait_for_timeout(500)
+        # 건너기 카드(건너기 전): [수련] → [환생]에 「눈벌로」 카드가 보인다
+        await tab(ep, 'grow'); await ep.wait_for_timeout(250)
+        await ep.click('#gv-reb'); await ep.wait_for_timeout(400)
+        e0['card'] = await ep.evaluate("() => { const c = document.querySelector('#crossCard13'); if (c) c.scrollIntoView({block:'center'}); return c ? c.textContent.replace(/\\s+/g, ' ').trim() : ''; }")
+        await ep.wait_for_timeout(300)
+        await ep.screenshot(path=str(OUT / '6g-4_눈벌_건너기카드.png'))
+        check(e0['mig'][0] == 386 and e0['mig'][2] == 10 and e0['mig'][3:7] == [100, '혼자 가는 눈길', 12, 'world'] and e0['mig'][7] == 666 and e0['pre'] == [True, True, '눈벌', 700, 13],
+              f"6부 ⑥ 옛 저장: 독뫼산성 이야기(99장)를 마친 용사(이야기 386개)가 100장 첫 퀘스트 「혼자 가는 눈길」로 이어지고(레벨 666 그대로, 깬 횟수 {e0['mig'][1]}는 quest.myth에 그대로) 독뫼산성 끝에서 건널 수 있다 {e0['mig']} {e0['pre']}")
+        check(not e0['cutBad'] and not e0['noCut'] and e0['n'] == 21 and e0['perCh'] == [4, 4, 4, 4, 5] and e0['cutN'] >= 50 and e0['open100'] == 0 and e0['chs'] == ['100장 · 눈벌 진보', '101장 · 섬을 지키던 만호', '102장 · 범 앞의 넋들', '103장 · 이름을 부르는 밤', '104장 · 사람의 신화']
+              and all(c for _, _, c in e0['themes']) and all(b for t, b, _ in e0['themes'] if t not in ('kurama', 'blizzard')),   # 눈길 `blizzard`는 이미 있는 지도라 쿼터뷰 표(ISO_THEME)에만 있을 수 있다(평면 표는 연출 배경 전용 — 쓰이지 않음)
+              f"6부 ① 연출: 100~104장 이야기 {e0['n']}개(장마다 넷·다섯) 모두 연출이 있고({e0['cutN']}컷), 배경·인물·말한 사람 열쇠가 모두 게임에 있고, 지역 지도 테마가 쿼터뷰 표에 모두 있다 {e0['cutBad'][:6]} {e0['noCut'][:3]} {e0['themes']} {e0['perCh']}")
+        check('눈벌' in e0['card'] and '건넜어요' not in e0['card'], f"6부 ③ [수련] → [환생]에 「눈벌로」 건너기 카드가 보이고 아직 안 건넜다 {e0['card'][:60]}")
+        P6C_CROSS = r"""() => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true;
+          const atk0 = G.ST.atk, hp0 = G.ST.maxHp;
+          out.ready = G.crossReady(); out.cross = G.doCross(); if (G.inhPending()) G.inhDo(); G.refreshStats();
+          out.w = S.world; out.cap = G.levelCap(); out.stage = S.stage; out.lv = S.level; out.name = G.WORLD_NAME[S.world]; out.reg = G.curRegion(1).name; out.ready2 = G.crossReady();
+          out.tone = ['india', 'people', 'w12', 'w13'].map(c => document.body.classList.contains(c));
+          out.tk = [G.tkHas(13), JSON.stringify(G.TANK_REF[13]), G.tkHas(12)];
+          out.atk = isFinite(G.ST.atk) && G.ST.atk > 0 && isFinite(G.power(G.ST)) && G.ST.atk >= atk0 * 0.999 && G.ST.maxHp >= hp0 * 0.999;
+          out.gate = [1, 11, 41].map(s => G.STAGE_LV[13](s)); const C13 = G.CONT[13]; out.cont = [1, 40, 41].map(st => +(C13.e0 + C13.r * (st - 1)).toFixed(2));   // contE(세기)와 같은 식
+          G.setStage(1); const seen = new Set(); let maxN = 0, okAll = true;   // 용사가 바로바로 잡으니 80틱 동안 나온 것을 모아서 본다
+          for (let i = 0; i < 80; i++){ G.update(0.05); const ms = G.mobs.filter(m => !m.dead && !m.raid); maxN = Math.max(maxN, ms.length); for (const m of ms){ seen.add(m.name); if (!(isFinite(m.maxHp) && m.maxHp > 0 && isFinite(m.atk) && m.atk > 0)) okAll = false; } }
+          out.mobs = [maxN, okAll, [...seen].sort().join('·')];
+          out.regs = G.SEAS[13].regions.map(r => r.name).join('·'); out.here = [1, 11, 21, 40].map(s => G.curRegion(s).name); out.label = [1, 21].map(s => G.stageLabel(s));
+          out.jin = [G.jinOpen(12), G.jinOpen(13)]; out.raids = [0, 1, 2].map(i => G.seaRaidInfo(13, i).label).join('·'); out.keys = [0, 1, 2].map(i => G.seaRaidInfo(13, i).key).join(''); out.at = G.SEAS[13].at.join();
+          const re = G.mergeState(JSON.parse(JSON.stringify(S))); out.re = [re.world, re.best.s13, re.best.l13, re.quest.sv, re.quest.main === S.quest.main, re.myth.gunjeok || 0];
+          return out; }"""
+        e1 = await ep.evaluate(P6C_CROSS)
+        await ep.wait_for_timeout(500)
+        check(e1['ready'] and e1['cross'] and e1['w'] == 13 and e1['cap'] == 700 and e1['stage'] == 1 and e1['lv'] == 666 and e1['name'] == '눈벌' and e1['reg'] == '눈길' and not e1['ready2'] and e1['tone'] == [False, True, False, True] and e1['re'][:5] == [13, 1, 666, 10, True],
+              f"6부 ③ 건너기: 독뫼산성(6부 둘째 땅)을 마치면 눈벌로 건너가고(상한 700, 단계만 1부터, Lv.666 그대로), 화면 톤이 바뀌고, 다시 불러와도 그대로 {e1['w']} {e1['cap']} {e1['stage']} {e1['lv']} {e1['tone']} {e1['re']}")
+        check(e1['tk'][0] and e1['tk'][2] and e1['atk'] and e1['mobs'][0] >= 1 and e1['mobs'][1] and e1['mobs'][2] in ('눈 속 창귀', '눈 그림자', '눈 그림자·눈 속 창귀')
+              and e1['regs'] == '눈길·눈벌 진보·버들골 여단' and e1['here'] == ['눈길', '눈벌 진보', '버들골 여단', '버들골 여단'] and e1['label'] == ['눈길 1-1', '버들골 여단 3-1'] and e1['jin'] == [True, False]
+              and e1['raids'] == '범 앞의 넋들·이름 없는 상여·무주' and e1['keys'] == 'v0v1v2' and e1['at'] == '17,33,38' and e1['gate'] == [657, 665, 691] and e1['cont'] == [218, 223.85, 224],   # 2026-11-30 설계서 후보 220·227.8·228에서 218·223.85·224(e0 218 · r 0.15)로 — 문 없이 2시간 한계(가장 약한 자객 e 228.5~228.8)와의 간격을 0.8에서 4.5~4.8로(5부 기준 2~6)
+              f"6부 ③ 눈벌 1단계: 잡몹 표(탱크 기준)가 있고 능력치가 멀쩡하고, 1단계에 눈 속 창귀·눈 그림자가 나오고 몬스터 수·체력·공격이 모두 정상이다. 레벨 문 657·665·691, 세기 218·223.85·224 {e1['tk']} {e1['mobs']} {e1['here']} {e1['label']} {e1['raids']} {e1['keys']} {e1['gate']} {e1['cont']}")
+        # 화면: 눈벌 1-1(눈길) · 눈벌 진보 사냥터(11단계) · 버들골 여단 사냥터(21단계) · 4-10 무주(40단계 보스)
+        SHOT6C = "(s) => { const G = window.__game; G.closePage(); G.hideModal && G.hideModal(); G.setStage(s); for (let i = 0; i < 160; i++) G.update(0.05); }"
+        await ep.evaluate(SHOT6C, 1); await ep.wait_for_timeout(500); await ep.screenshot(path=str(OUT / '6g-1_눈벌_1-1.png'))
+        await ep.evaluate(SHOT6C, 11); await ep.wait_for_timeout(500); await ep.screenshot(path=str(OUT / '6g-2_눈벌_진보.png'))
+        await ep.evaluate(SHOT6C, 21); await ep.wait_for_timeout(500); await ep.screenshot(path=str(OUT / '6g-3_눈벌_여단.png'))
+        await ep.evaluate("() => { const G = window.__game, S = G.S; window.__k6c = {lv:S.level, ms:S.maxStage, b:S.best.s13, l:S.best.l13}; S.level = 700; S.maxStage = 40; S.best.s13 = 40; S.best.l13 = 700; G.closePage(); G.refreshStats(); G.setStage(40); G.startBoss(); for (let i = 0; i < 80 && !G.bossRef; i++) G.update(0.05); const B = G.bossRef; if (B){ B.hp = B.maxHp = 1e300; B.atk = 0; B.aoe = 0; } for (let i = 0; i < 50; i++) G.update(0.05); }")
+        await ep.wait_for_timeout(400); await ep.screenshot(path=str(OUT / '6g-5_눈벌_무주보스.png'))
+        e3 = await ep.evaluate("() => { const G = window.__game; const S = G.S, K = window.__k6c, r = {boss:G.bossRef ? G.bossRef.name : '', t:G.bossRef ? G.bossRef.type : ''}; if (G.bossRef) G.bossRef.dead = true; S.level = K.lv; S.maxStage = K.ms; S.best.s13 = K.b; S.best.l13 = K.l; G.refreshStats(); G.setStage(1); for (let i = 0; i < 40; i++) G.update(0.05); return r; }")
+        check(e3['boss'] == '무주' and e3['t'] == 'muju', f"6부 ③ 버들골 여단 4-10 단계 보스는 104장의 「무주」다(6부 그림 ②에서 만든 muju 그림) {e3}")
+        # ④ 입문 레이드: 새 땅에 막 들어선 용사도 하나는 바로 할 수 있다
+        e4 = await ep.evaluate("""() => { const G = window.__game, S = G.S; G.quiet = true; S.raid.tk = 3; const info = G.entryInfo(); const ok = G.startEntry(), started = !!(G.raid && G.raid.info.entry);
+          for (let i = 0; i < 4000 && G.raid; i++) G.update(0.05);
+          return {open:G.entryRaidOpen(), name:info.bossName, label:info.label, ok, started, first:!!S.entry.first[13], wins:S.entry.wins, tk:S.raid.tk}; }""")
+        check(e4['open'] and e4['ok'] and e4['started'] and e4['first'] and e4['wins'] >= 1 and e4['name'] == '눈길 두억시니' and e4['label'] == '입문 레이드 · 눈길 들머리' and e4['tk'] == 2,
+              f"6부 ④ 입문 레이드(눈길 두억시니): 눈벌에 막 들어선 용사가 들어가 깨고 첫 클리어 보상을 받고 토벌패 1개를 쓴다 {e4}")
+        # 화면: 레이드 「무주」(3번째)의 싸움 장면 — 첫 대사가 말풍선으로 뜨는지(임시 글) 본다
+        e5 = await ep.evaluate("""() => { const G = window.__game, S = G.S; G.quiet = false; G.closePage(); G.hideModal && G.hideModal();
+          window.__k6e = {lv:S.level, ms:S.maxStage, b:S.best.s13, l:S.best.l13}; S.level = 700; S.best.s13 = 40; S.best.l13 = 700; S.maxStage = 40; G.refreshStats(); S.raid.tk = 3; G.gateOff = true;
+          const ok = G.startRaid(2), R = G.raid; let said = -1, nm = '';
+          if (R){ const B = R.boss; nm = R.info.bossName; B.hp = B.maxHp = 1e300; B.atk = 0; B.aoe = 0; for (let i = 0; i < 70; i++) G.update(0.05); said = R.said; }
+          return {ok, said, nm, line:R ? (R.info.say || []).join('|') : ''}; }""")   # gateOff: 레이드는 이야기가 와야 열리니 시험에서만 잠깐 문을 끈다(바로 아래에서 되돌림)
+        await ep.wait_for_timeout(300); await ep.screenshot(path=str(OUT / '6g-6_눈벌_레이드_무주.png'))
+        await ep.evaluate("""() => { const G = window.__game, S = G.S, K = window.__k6e; G.quiet = true; for (let i = 0; i < 2400 && G.raid; i++) G.update(0.05);   // 이길 수 없는 보스(체력 무한) — 제한 시간이 다 되어 끝나게 둬서 첫 토벌 기록(S.raid.first)은 건드리지 않는다
+          G.gateOff = false; S.level = K.lv; S.maxStage = K.ms; S.best.s13 = K.b; S.best.l13 = K.l; G.refreshStats(); G.setStage(1); for (let i = 0; i < 20; i++) G.update(0.05); }""")
+        check(e5['ok'] and e5['nm'] == '무주' and e5['said'] >= 0 and '문 열어 주오' in e5['line'], f"6부 ④ 레이드 싸움 화면: 「무주」 보스가 나와 임시 대사가 붙어 있다 {e5}")
+        # ② 이야기 21개: 100~104장 전체를 진짜 보스·레이드 싸움으로 따라간다(단계·레벨 문, 레이드 열림·첫 토벌)
+        # 위 화면 점검(사냥터 11·21단계를 8초씩 돌림)이 최고 단계를 밀어 놓았으니, 건너온 그대로(1단계·Lv.666)로 되돌려 이야기를 처음부터 따라간다
+        await ep.evaluate("() => { const G = window.__game, S = G.S; G.quiet = true; G.closePage(); G.hideModal && G.hideModal(); S.maxStage = 1; S.best.s13 = 1; S.best.l13 = Math.min(S.best.l13 || 0, 666); S.level = Math.min(S.level, 666); G.refreshStats(); G.setStage(1); }")
+        p6c = await ep.evaluate(RUN_IND, 13)
+        await ep.wait_for_timeout(700)
+        p6c['title'] = await ep.evaluate("() => { const S = window.__game.S; return ['saram', 'p6a', 'p6b', 'p6c'].filter(k => S.title.own[k]); }")
+        check(not p6c.get('stuck') and p6c['q'] == p6c['end'] == 407 and p6c['w'] == 13 and p6c['chs'] == [100, 101, 102, 103, 104] and p6c['next'].startswith('끝없는 신화 ') and p6c['nextK'] == 's13' and p6c['lv'] == 700 and p6c['cap'] == 700 and p6c['regs'] == ['눈길', '눈벌 진보', '버들골 여단'] and p6c['st'] >= 41,
+              f"6부 ② 100장부터 104장까지 이야기 21개가 단계·레벨 문에 안 막히고 이어지고(진짜 보스·레이드 싸움) 끝나면 끝없는 신화(옛 저장의 깬 횟수 + 1)로 이어진다 {p6c.get('stuck')} {p6c['q']}/{p6c['end']} {p6c['chs']} {p6c['next']} Lv{p6c['lv']} {p6c['st']}단계")
+        check(p6c['bosses'].get('10') == '눈길의 돌아선 장승' and p6c['bosses'].get('18') == '눈벌 늙은 범' and p6c['bosses'].get('20') == '봉화대 창귀 두목' and p6c['bosses'].get('30') == '여단 앞 상여꾼 그림자' and p6c['bosses'].get('40') == '무주' and all('수문장' in p6c['bosses'].get(k, '') for k in ('9', '19', '29', '39')),
+              f"6부 ② 이야기 속 보스: 10단계 「눈길의 돌아선 장승」(100장)·18단계 「눈벌 늙은 범」(102장)·20단계 「봉화대 창귀 두목」·30단계 「여단 앞 상여꾼 그림자」(103장)·40단계 「무주」(104장), 9번째 단계마다 수문장 {p6c['bosses']}")
+        check(all(p6c['raid'].get(k, {}).get('start') and p6c['raid'][k]['open'] and not p6c['raid'][k]['early'] and p6c['raid'][k]['first'] for k in ('v0', 'v1', 'v2')) and [p6c['raid'][k]['boss'] for k in ('v0', 'v1', 'v2')] == ['범 곁의 창귀들', '이름 없는 상여', '무주'],
+              f"6부 ④ 눈벌 레이드 셋(범 앞의 넋들·이름 없는 상여·무주)이 그 단계(2-7·4-3·4-8)에 닿으면 열리고 실제로 싸워서 첫 토벌을 받는다 {p6c['raid']}")
+        P6C_AFTER = r"""() => { const G = window.__game, S = G.S, out = {}; G.quiet = true;
+          const pi = G.PETS.findIndex(p => p.name === '눈벌 큰 삽살개');
+          out.own = [!!S.av.own.c_nunbeol, (S.myth.gunjeok || 0) > 0, S.myth.gunjeok || 0, !!S.soul.own.oldbeom, !!S.soul.own.solbang];
+          out.pet0 = [pi >= 0, pi >= 0 ? G.PETS[pi].part : -1, pi >= 0 ? G.PETS[pi].g : -1, pi >= 0 ? G.PETS[pi].type : ''];
+          // 군적이 엽전·경험치를 늘리는지: 빼고 끼워 본다(덧셈 칸이라 곱 모양 배율이 아니라 작게 오름)
+          const keep = S.myth.gunjeok; S.myth.gunjeok = 0; const x0 = [G.gainMul('exp'), G.gainMul('gold')]; S.myth.gunjeok = keep; const x1 = [G.gainMul('exp'), G.gainMul('gold')];
+          out.gain = [x1[0] > x0[0], x1[1] > x0[1], +(x1[0] / x0[0]).toFixed(3)];
+          S.pets.lv[pi] = 4; S.pets.star = S.pets.star || {}; G.refreshStats();
+          G.equipAvatar('c_nunbeol'); G.refreshStats(); out.eq = S.av.char;
+          const re = G.mergeState(JSON.parse(JSON.stringify(S)));
+          out.re = [!!re.av.own.c_nunbeol, re.myth.gunjeok, !!re.soul.own.oldbeom, !!re.soul.own.solbang, re.pets.lv[pi], re.world, re.quest.main, re.quest.myth, re.av.char];
+          out.mythGot = G.MYTHS.filter(m => S.myth[m.k] > 0).length;
+          G.closePage(); G.buildTab('gear'); const sg = document.querySelector('#seg-myth'); if (sg) sg.click();
+          out.cell = !!document.querySelector('#my-gunjeok'); out.cellTxt = out.cell ? document.querySelector('#my-gunjeok').textContent.replace(/\s+/g, ' ').trim() : '';
+          G.buildTab('pet'); out.pcell = !!document.querySelector('.pcell[data-i="' + pi + '"]');
+          return out; }"""
+        p6c['after'] = await ep.evaluate(P6C_AFTER)
+        a = p6c['after']
+        check(a['own'][:2] == [True, True] and a['own'][3] and a['own'][4] and a['gain'][0] and a['gain'][1] and a['pet0'] == [True, 13, 4, 'def'] and a['eq'] == 'c_nunbeol' and a['re'][:5] == [True, a['own'][2], True, True, 4] and a['re'][5:9] == [13, 407, e0['mig'][1], 'c_nunbeol'] and a['mythGot'] == e0['mythHave'] + 1 and a['cell'] and '이름 적은 군적' in a['cellTxt'] and a['pcell'] and p6c['title'] == ['saram', 'p6a', 'p6b', 'p6c'],
+              f"6부 ⑤ 새로 얻는 것: 이름 적은 군적(104장)·눈벌 털벙거지 차림(100장)·눈벌 늙은 범(102장)·솔방울(104장)의 넋이 저장→불러오기 뒤에도 남고(신화 보물 {e0['mythHave']} → {a['mythGot']}, 깬 횟수 {e0['mig'][1]} 그대로), 군적이 엽전·경험치를 늘리고, 눈벌 큰 삽살개가 펫 목록에 있고, 별호 「이름을 부른 자」를 얻는다 {a} {p6c['title']}")
+        # 화면: 100장 첫 연출 · 군적을 넘기는 장면(「다시 만난 장군」 마지막 컷) · 「옛 장부」 군적 장면 · 104장 마지막 연출(6부 끝)
+        await ep.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '혼자 가는 눈길'); G.closePage(); G.hideModal && G.hideModal(); G.quiet = false; G.playCut(G.qShots(q).slice(0, 1), {title:G.CHAPTERS[100]}); }")
+        await ep.wait_for_timeout(1500); cut100 = await ep.is_visible('#cut'); await ep.screenshot(path=str(OUT / '6g-7_100장_혼자가는눈길.png')); await ep.click('#cutSkip')
+        await ep.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '탓하겠느냐'); G.playCut(G.qShots(q).slice(2, 3), {title:G.CHAPTERS[101]}); }")
+        await ep.wait_for_timeout(1500); cutGj = await ep.is_visible('#cut'); await ep.screenshot(path=str(OUT / '6g-8_군적을_받는_장면.png')); await ep.click('#cutSkip')
+        await ep.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '옛 장부'); G.playCut(G.qShots(q).slice(0, 1), {title:G.CHAPTERS[103]}); }")
+        await ep.wait_for_timeout(1500); cutJb = await ep.is_visible('#cut'); await ep.screenshot(path=str(OUT / '6g-9_옛장부_군적.png')); await ep.click('#cutSkip')
+        await ep.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '명부의 마지막 장'); G.playCut(G.qShots(q).slice(-1), {title:G.CHAPTERS[104]}); }")
+        await ep.wait_for_timeout(1500); cut104 = await ep.is_visible('#cut'); await ep.screenshot(path=str(OUT / '6g-10_104장_마지막.png')); await ep.click('#cutSkip')
+        await ep.evaluate("() => { const G = window.__game; G.quiet = true; G.powK = 1; G.refreshStats(); G.closePage(); G.setStage(1); for (let i = 0; i < 120; i++) G.update(0.05); for (const m of G.mobs) m.dead = true; G.hero.holdT = 99; G.hero.target = null; for (let i = 0; i < 20; i++) G.update(0.05); }")
+        await ep.wait_for_timeout(500); await ep.screenshot(path=str(OUT / '6g-11_눈벌_털벙거지_용사.png'))
+        check(cut100 and cutGj and cutJb and cut104 and all((OUT / n).exists() for n in ('6g-1_눈벌_1-1.png', '6g-2_눈벌_진보.png', '6g-3_눈벌_여단.png', '6g-4_눈벌_건너기카드.png', '6g-5_눈벌_무주보스.png', '6g-6_눈벌_레이드_무주.png', '6g-7_100장_혼자가는눈길.png', '6g-8_군적을_받는_장면.png', '6g-9_옛장부_군적.png', '6g-10_104장_마지막.png', '6g-11_눈벌_털벙거지_용사.png')),
+              f"6부 화면: 100장 첫 연출·군적 장면·104장 마지막 연출이 실제로 뜨고, 캡처 11장(6g-1~11)이 저장됐다 {cut100} {cutGj} {cutJb} {cut104}")
+        await ctxE.close()
         await ctxB.close()
         srv.shutdown()
 
