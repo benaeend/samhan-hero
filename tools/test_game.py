@@ -7185,7 +7185,7 @@ async def main():
         await dp.wait_for_timeout(300); await dp.screenshot(path=str(OUT / '6f-5_독뫼산성_레이드.png'))
         await dp.evaluate("""() => { const G = window.__game, S = G.S, K = window.__k6d; G.quiet = true; for (let i = 0; i < 2400 && G.raid; i++) G.update(0.05);   // 이길 수 없는 보스(체력 무한) — 제한 시간이 다 되어 끝나게 둬서 첫 토벌 기록(S.raid.first)은 건드리지 않는다
           G.gateOff = false; S.level = K.lv; S.maxStage = K.ms; S.best.s12 = K.b; S.best.l12 = K.l; G.refreshStats(); G.setStage(1); for (let i = 0; i < 20; i++) G.update(0.05); }""")
-        check(d5['ok'] and d5['nm'] == '성의 불가사리' and d5['said'] >= 0 and '쥘수록 달다' in d5['line'], f"6부 ④ 레이드 싸움 화면: 「쇠를 먹는 것」 보스가 나와 임시 대사가 붙어 있다 {d5}")
+        check(d5['ok'] and d5['nm'] == '성의 불가사리' and d5['said'] >= 0 and '쥔 것일수록 달다' in d5['line'], f"6부 ④ 레이드 싸움 화면: 「쇠를 먹는 것」 보스가 나와 대사가 붙어 있다 {d5}")  # 2026-11-30 글 다듬기로 대사가 「꽉 쥔 것일수록 달다…」로 바뀜(예전 「쥘수록 달다」)
         # ② 이야기 16개: 96~99장 전체를 진짜 보스·레이드 싸움으로 따라간다(단계·레벨 문, 레이드 열림·첫 토벌)
         await dp.evaluate("() => { const G = window.__game; G.quiet = true; G.closePage(); G.hideModal && G.hideModal(); }")
         p6b = await dp.evaluate(RUN_IND, 12)
@@ -7218,6 +7218,18 @@ async def main():
         await dp.wait_for_timeout(1500); cut96 = await dp.is_visible('#cut'); await dp.screenshot(path=str(OUT / '6f-6_96장_산성으로.png')); await dp.click('#cutSkip')
         await dp.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '스승의 손목 띠'); G.playCut(G.qShots(q).slice(0, 1), {title:G.CHAPTERS[99]}); }")
         await dp.wait_for_timeout(1500); cut99 = await dp.is_visible('#cut'); await dp.screenshot(path=str(OUT / '6f-7_99장_손목띠.png')); await dp.click('#cutSkip')
+        # 96장 「보는 걸세」 끝에 더한 철릭 건네기 두 컷(2026-11-30 글 다듬기 — 컷 3 → 5개): 설매가 철릭을 건네는 줄·「창끝 앞에서 도망을 안 갔다」 줄에서 한 장씩 찍음(6h-1·2)
+        shots96 = await dp.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '보는 걸세'); return G.qShots(q).map(c => [c[1], c[2], c[3].map(l => l[1]).join(' ')]); }")
+        await dp.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '보는 걸세'); G.playCut(G.qShots(q).slice(3, 4), {title:G.CHAPTERS[96]}); }")
+        await dp.wait_for_timeout(800)
+        await dp.evaluate("() => { const G = window.__game; while (G.cutNow && G.cutNow.li < 1) G.cutTap(); }")
+        await dp.wait_for_timeout(1800); cutCh1 = await dp.is_visible('#cut'); await dp.screenshot(path=str(OUT / '6h-1_96장_철릭_건네기.png')); await dp.click('#cutSkip')
+        await dp.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '보는 걸세'); G.playCut(G.qShots(q).slice(4, 5), {title:G.CHAPTERS[96]}); }")
+        await dp.wait_for_timeout(800)
+        await dp.evaluate("() => { const G = window.__game; while (G.cutNow && G.cutNow.li < 1) G.cutTap(); }")
+        await dp.wait_for_timeout(1800); cutCh2 = await dp.is_visible('#cut'); await dp.screenshot(path=str(OUT / '6h-2_96장_철릭_입어도돼.png')); await dp.click('#cutSkip')
+        check(len(shots96) == 5 and shots96[3][0] == 'seolmae,hero' and '낡은 철릭 한 벌' in shots96[3][2] and shots96[4][1] == 'light' and '창끝 앞에서 도망을 안 갔다' in shots96[4][2] and cutCh1 and cutCh2 and all((OUT / n).exists() for n in ('6h-1_96장_철릭_건네기.png', '6h-2_96장_철릭_입어도돼.png')),
+              f"6부 글 다듬기: 96장 「보는 걸세」가 컷 5개(철릭을 건네는 컷·「입어도 돼?」 컷이 끝에 붙음)이고 두 컷이 실제로 뜨며 캡처 2장(6h-1·2)이 저장됐다 {len(shots96)} {cutCh1} {cutCh2}")
         await dp.evaluate("() => { const G = window.__game; G.quiet = true; G.powK = 1; G.refreshStats(); G.closePage(); G.setStage(1); for (let i = 0; i < 120; i++) G.update(0.05); for (const m of G.mobs) m.dead = true; G.hero.holdT = 99; G.hero.target = null; for (let i = 0; i < 20; i++) G.update(0.05); }")
         await dp.wait_for_timeout(500); await dp.screenshot(path=str(OUT / '6f-8_의병철릭_용사.png'))
         check(cut96 and cut99 and all((OUT / n).exists() for n in ('6f-1_독뫼산성_1-1.png', '6f-2_독뫼산성_닫힌성문.png', '6f-3_독뫼산성_건너기카드.png', '6f-4_독뫼산성_불가사리보스.png', '6f-5_독뫼산성_레이드.png', '6f-6_96장_산성으로.png', '6f-7_99장_손목띠.png', '6f-8_의병철릭_용사.png')),
@@ -7307,7 +7319,7 @@ async def main():
         await ep.wait_for_timeout(300); await ep.screenshot(path=str(OUT / '6g-6_눈벌_레이드_무주.png'))
         await ep.evaluate("""() => { const G = window.__game, S = G.S, K = window.__k6e; G.quiet = true; for (let i = 0; i < 2400 && G.raid; i++) G.update(0.05);   // 이길 수 없는 보스(체력 무한) — 제한 시간이 다 되어 끝나게 둬서 첫 토벌 기록(S.raid.first)은 건드리지 않는다
           G.gateOff = false; S.level = K.lv; S.maxStage = K.ms; S.best.s13 = K.b; S.best.l13 = K.l; G.refreshStats(); G.setStage(1); for (let i = 0; i < 20; i++) G.update(0.05); }""")
-        check(e5['ok'] and e5['nm'] == '무주' and e5['said'] >= 0 and '문 열어 주오' in e5['line'], f"6부 ④ 레이드 싸움 화면: 「무주」 보스가 나와 임시 대사가 붙어 있다 {e5}")
+        check(e5['ok'] and e5['nm'] == '무주' and e5['said'] >= 0 and '문 열어 주오' in e5['line'], f"6부 ④ 레이드 싸움 화면: 「무주」 보스가 나와 대사가 붙어 있다 {e5}")  # 2026-11-30 글 다듬기 뒤에도 마지막 대사 「… 아재. 문 열어 주오.」는 그대로
         # ② 이야기 21개: 100~104장 전체를 진짜 보스·레이드 싸움으로 따라간다(단계·레벨 문, 레이드 열림·첫 토벌)
         # 위 화면 점검(사냥터 11·21단계를 8초씩 돌림)이 최고 단계를 밀어 놓았으니, 건너온 그대로(1단계·Lv.666)로 되돌려 이야기를 처음부터 따라간다
         await ep.evaluate("() => { const G = window.__game, S = G.S; G.quiet = true; G.closePage(); G.hideModal && G.hideModal(); S.maxStage = 1; S.best.s13 = 1; S.best.l13 = Math.min(S.best.l13 || 0, 666); S.level = Math.min(S.level, 666); G.refreshStats(); G.setStage(1); }")
