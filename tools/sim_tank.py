@@ -2,17 +2,17 @@
 
 사용: python3 tools/sim_tank.py <모드> [인자…]
   anchors [직업…]                      저장 앵커마다 버티는 힘(log10)·부분(체력 레벨·방어구 재련·방어 펫·성주신)·지금 몬스터 기준(HERO_REF)·차이를 찍음 (2분)
-  prog <1|23|3|4|5> [직업…] [lean=mild|hard] [off]
-                                      진행 시뮬. 1 = 처음부터 100시간 · 23 = save_<직업>_q113 에서 이야기 182까지(최대 220시간) · 3 = save_<직업>_q145 에서 이야기 182까지(곤륜만, 최대 170시간) · 4 = end→sea1→sea2→sea3 · 5 = sea3→ind1→ind2→ind3.
+  prog <1|23|3|4|5|6> [직업…] [lean=mild|hard] [off]
+                                      진행 시뮬. 1 = 처음부터 100시간 · 23 = save_<직업>_q113 에서 이야기 182까지(최대 220시간) · 3 = save_<직업>_q145 에서 이야기 182까지(곤륜만, 최대 170시간) · 4 = end→sea1→sea2→sea3 · 5 = sea3→ind1→ind2→ind3 · 6 = ind3→p6a→p6b→p6c(6부 버들골·독뫼산성·눈벌, 2026-11-30 — 땅마다 최대 60시간).
                                       끝에 이정표 표 · 세계·싸움 종류별 계측 합 · 원자료를 docs/patch-sea/sim/tank_<직업>_<부>[_lean][_off].json 에 남김.
-                                      (1·23은 세계 가운데 저장 tank_<직업>_w<세계>s<단계>.json 도 남김) 오래 걸림(1부 10분 · 23부 10분 · 4부 15분 · 5부 15분)
+                                      (1·23은 세계 가운데 저장 tank_<직업>_w<세계>s<단계>.json 도 남김) 오래 걸림(1부 10분 · 23부 10분 · 4부 15분 · 5부 15분 · 6부 15~25분, 한 직업이 메모리를 1GB쯤 먹으니 코어 둘·메모리 7GB에서는 한 번에 두세 직업씩)
   ref [직업…]                          prog 가 남긴 tank_*_off.json 으로 기준표 TANK_REF · 직업 몫 TANK_CLS 초안을 찍음 (1분)
   fight <세계…> [n=20] [idx=0.7,1,1.3] [lean=…] [off]
                                       그 세계 저장마다 지금 최고 단계에서 힘(공격력·체력 함께)을 맞춰 벽(맨몸 25초)·쉬운 판(8초)·가까운 수문장(25초)을 만들고, 지수를 맞춰 n판 + 사냥터 10분(지수 0.4·0.7·1.0)
                                       (표 TANK_REF 가 비어 있으면 idx 는 「지금 버티는 힘의 몇 배」, 있으면 지수 그 자체. 탕약·산삼·감로수는 9999개라 탕약이 귀한 1부에서는 진행 시뮬보다 덜 쓰러진다)
   raid <세계…> [n=20] [r=0.8,1,1.3] [last=1] [off]
                                       그 세계 저장으로 일반 레이드 첫·가운데·끝을 r 로 n판. r = 1 은 「장치 없이 딱 45초에 깨는 힘 + 그 레이드 평균의 버티는 힘」(둘 다 r배로)
-  공통 옵션: only=저장 이름 조각,… · tk=@파일|JSON (TANK 손잡이 덮어쓰기: k·bigK… 와 PAT·REF·CLS)
+  공통 옵션: only=저장 이름 조각,… · tk=@파일|JSON (TANK 손잡이 덮어쓰기: k·bigK… 와 PAT·REF·CLS) · hplag=숫자 (prog 용사의 체력 뒤처짐 — 끈 판 기본 0, 켠 판 기본 게임 값 10)
   tb <세계…> [n=20] [idx=…] [hand=auto,good] [off]
                                       타임 보스 노말·지옥, 1일 보스, 강림을 n판
   old                                 저장 표본 전부로 「지난 단계 보스·첫 토벌한 레이드를 다시 깰 수 있나·사냥터에서 안 물러나나」 (15분)
@@ -38,23 +38,26 @@ FIELD_IDX = [0.4, 0.7, 1.0]
 LAST = False   # last=1 : raid 가 가장 뒤 레이드만
 RUN = None     # run=이름 : prog 원자료 이름 꼬리표
 NO_DRAW = "() => { window.requestAnimationFrame = () => 0; const st = document.createElement('style'); st.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; } html { visibility: hidden !important; }'; document.head.appendChild(st); }"
+HPLAG = None   # hplag=숫자: 시뮬 용사의 체력 뒤처짐(레벨). 안 쓰면 끈(off) 판은 0(TANK_REF 는 체력 = 공격력으로 키운 용사에서 잰 표라 같은 바탕으로 재야 함 — 게임이 TANK.hpLag 를 따로 뺀다), 켠 판은 게임의 TANK.hpLag(10)
 TKSET = None   # tk=@파일 또는 tk=JSON: 시험용으로 TANK 손잡이를 덮어씀(PAT·REF·CLS 키는 그 표에)
 SIMD = T.ROOT / 'docs' / 'patch-sea' / 'sim'
 BETAD = T.ROOT / 'tools' / 'beta_saves'
 CLASSES = ['musa', 'jagaek', 'sulsa', 'doin', 'gungsa', 'changgaek']
 CLS4 = ['musa', 'jagaek', 'sulsa', 'doin']
 KO = {'musa': '무사', 'jagaek': '자객', 'sulsa': '술사', 'doin': '도인', 'gungsa': '궁사', 'changgaek': '창객'}
-WN = ['이승', '저승', '천계', '부상', '곤륜', '동해', '남쪽 바다', '깊은 바다', '란카 길', '젖의 바다', '수미산']
+WN = ['이승', '저승', '천계', '부상', '곤륜', '동해', '남쪽 바다', '깊은 바다', '란카 길', '젖의 바다', '수미산', '버들골', '독뫼산성', '눈벌']
 SNAPW = [[0, 51], [0, 91], [1, 51], [2, 46], [3, 30], [3, 60], [4, 40], [4, 100]]   # prog 가 남기는 세계 가운데 저장
 # 저장 앵커(이름 → 파일). 세계는 불러온 뒤 S.world 로 가린다
 ANCH = [('저승 12', 'jin_{c}_w1s12.json'), ('저승 100', 'jin_{c}_w1s100.json'), ('천계 12', 'jin_{c}_w2s12.json'), ('천계 84', 'jin_{c}_w2s84.json'),
         ('부상 첫(q113)', 'save_{c}_q113.json'), ('곤륜 첫(q145)', 'save_{c}_q145.json'), ('곤륜 끝(end)', 'save_{c}_end.json'), ('동해 끝(sea1)', 'save_{c}_sea1.json'),
         ('남쪽 바다 끝(sea2)', 'save_{c}_sea2.json'), ('깊은 바다 끝(sea3)', 'save_{c}_sea3.json'), ('젖의 바다 첫(ind1)', 'save_{c}_ind1.json'),
-        ('수미산 첫(ind2)', 'save_{c}_ind2.json'), ('수미산 끝(ind3)', 'save_{c}_ind3.json')]
+        ('수미산 첫(ind2)', 'save_{c}_ind2.json'), ('수미산 끝(ind3)', 'save_{c}_ind3.json'),
+        ('버들골 끝(p6a)', 'save_{c}_p6a.json'), ('독뫼산성 끝(p6b)', 'save_{c}_p6b.json'), ('눈벌 끝(p6c)', 'save_{c}_p6c.json')]
 # 세계별로 fight/raid/tb 가 쓸 저장 이름 후보(S.world 가 맞는 것만 씀)
 WSAVES = {0: ['tank_{c}_w0s51', 'tank_{c}_w0s91'], 1: ['jin_{c}_w1s12', 'jin_{c}_w1s100', 'tank_{c}_w1s51'], 2: ['jin_{c}_w2s12', 'tank_{c}_w2s46', 'jin_{c}_w2s84'],
           3: ['save_{c}_q113', 'tank_{c}_w3s30', 'tank_{c}_w3s60'], 4: ['save_{c}_q145', 'tank_{c}_w4s40', 'tank_{c}_w4s100', 'save_{c}_end'], 5: ['save_{c}_end', 'save_{c}_sea1'],
-          6: ['save_{c}_sea1', 'save_{c}_sea2'], 7: ['save_{c}_sea2', 'save_{c}_sea3'], 8: ['save_{c}_sea3', 'save_{c}_ind1'], 9: ['save_{c}_ind1', 'save_{c}_ind2'], 10: ['save_{c}_ind2', 'save_{c}_ind3']}
+          6: ['save_{c}_sea1', 'save_{c}_sea2'], 7: ['save_{c}_sea2', 'save_{c}_sea3'], 8: ['save_{c}_sea3', 'save_{c}_ind1'], 9: ['save_{c}_ind1', 'save_{c}_ind2'], 10: ['save_{c}_ind2', 'save_{c}_ind3'],
+          11: ['save_{c}_p6a'], 12: ['save_{c}_p6b'], 13: ['save_{c}_p6c']}   # 6부: 땅 끝 저장뿐(그 땅에 막 들어선 저장은 앞 땅 세계라 세계가 안 맞음)
 
 JS_LOAD = r"""
 ([save, cls, off, lean, tkset]) => {
@@ -218,7 +221,7 @@ KINDS = ['field', 'boss', 'gate', 'raid', 'jin', 'tb', 'db', 'gr', 'other']
 def tm_table(tm):
     """세계·싸움 종류별 계측 합 표 — 클리어율·쓰러짐·동료 쓰러짐·회복 몫·막힌 몫·30% 아래"""
     print('  세계·싸움      횟수  클리어  쓰러짐/판 동료쓰러짐/판 회복몫 막힌몫 보호막몫 30%아래/판 가장낮은체력 (지수 평균)')
-    for w in range(11):
+    for w in range(len(WN)):
         for k in KINDS:
             A = tm.get(f'{w}:{k}')
             if not A or not A['n']:
@@ -251,6 +254,9 @@ def merge_tm(a, b):
 async def prog_one(b, cls, part, lean, off, ends):
     tag = f'{part}' + (f'_{lean}' if lean else '') + ('_off' if off else '') + (f'_{RUN}' if RUN else '')   # run=이름: 같은 조건을 여러 번 돌려 판마다 운 차이를 볼 때(기준 저장은 안 덮음)
     base = {'dt': 0.2, 'tanklog': True, 'tmlog': True, 'snapW': SNAPW, 'tankoff': off, 'lean': lean, 'tkset': TKSET}
+    hl = HPLAG if HPLAG is not None else (0 if off else None)
+    if hl is not None:
+        base['hpLag'] = hl   # test_game.py SIM 의 체력 무게 Wt.hp(1.3 × 1.09^hpLag)
     segs = []   # (시간, 시작 저장, 옵션)
     if part == '1':
         marks = [m for m in (60, 240, 720, 1440, 2880, 4320, 5760, 6000) if m <= 6000]
@@ -262,12 +268,11 @@ async def prog_one(b, cls, part, lean, off, ends):
         save = (SIMD / f'save_{cls}_q145.json').read_text(encoding='utf-8')
         segs.append((170, save, dict(base, marks=[600, 1440, 2880, 5760, 8640], load=save, stopQ=182, leanLoad=bool(lean))))
     else:
-        chain = ['end', 'sea1', 'sea2'] if part == '4' else ['sea3', 'ind1', 'ind2']
-        W0 = 5 if part == '4' else 8
+        chain, W0, H = {'4': (['end', 'sea1', 'sea2'], 5, 40), '5': (['sea3', 'ind1', 'ind2'], 8, 40), '6': (['ind3', 'p6a', 'p6b'], 11, 60)}[part]   # H = 땅마다 최대 시간(6부는 자객이 41시간쯤 걸려 60)
         for k, st in enumerate(chain):
             save = (SIMD / f'save_{cls}_{st}.json').read_text(encoding='utf-8')
             w = W0 + k
-            segs.append((40, save, dict(base, marks=list(range(120, 2401, 120)), load=save, raidlog=True, seaW=w, stopQ=ends[str(w)], leanLoad=bool(lean) and k == 0)))
+            segs.append((H, save, dict(base, marks=list(range(120, H * 60 + 1, 120)), load=save, raidlog=True, seaW=w, stopQ=ends[str(w)], leanLoad=bool(lean) and k == 0)))
     first, tank, tm, log, falls, tt = {}, [], {}, [], 0, 0
     snaps = {}
     for k, (hours, save, o) in enumerate(segs):
@@ -289,10 +294,11 @@ async def prog_one(b, cls, part, lean, off, ends):
 
 async def mode_prog(b, part, classes, lean, off):
     ends = None
-    if part in ('4', '5'):
+    if part in ('4', '5', '6'):
         page = await (await b.new_context()).new_page()
         await T.fresh(page)
-        ends = await page.evaluate("() => { const G = window.__game; return {5:G.PART4A_END, 6:G.PART4B_END, 7:G.PART4_END, 8:G.PART5A_END, 9:G.PART5B_END, 10:G.MAIN_Q.length}; }")
+        # (2026-11-30) 10(수미산)은 예전엔 MAIN_Q.length 였는데 6부 이야기가 붙어 PART5_END 로 바꿈(같은 347)
+        ends = await page.evaluate("() => { const G = window.__game; return {5:G.PART4A_END, 6:G.PART4B_END, 7:G.PART4_END, 8:G.PART5A_END, 9:G.PART5B_END, 10:G.PART5_END, 11:G.PART6A_END, 12:G.PART6B_END, 13:G.PART6_END}; }")
         await page.close()
         ends = {str(k): v for k, v in ends.items()}
     t0 = time.time()
@@ -302,22 +308,22 @@ async def mode_prog(b, part, classes, lean, off):
         for line in log[-2:]:
             print(line[:230])
         T.long_table(c, first)
-        for w in range(5, 11):
+        for w in (range(11, 14) if part == '6' else range(5, 11)):
             print(f'        {WN[w]} ' + ' '.join(f"{s}:{hh(first.get(f'{w}:{s}'))}" for s in (4, 11, 21, 31, 41, 51, 61)))
-        print('  세계별 쓰러짐: ' + ' · '.join(f"{WN[w]} {sum(A['falls'] for k, A in tm.items() if k.startswith(f'{w}:'))}" for w in range(11) if any(k.startswith(f'{w}:') for k in tm)))
+        print('  세계별 쓰러짐: ' + ' · '.join(f"{WN[w]} {sum(A['falls'] for k, A in tm.items() if k.startswith(f'{w}:'))}" for w in range(len(WN)) if any(k.startswith(f'{w}:') for k in tm)))
         tm_table(tm)
         print('  원자료:', path)
     print(f'걸린 시간 {time.time() - t0:.0f}초')
 
 
 # ───────────────────────── ref ─────────────────────────
-PARTS = [[0, 1, 2], [3, 4], [5, 6, 7], [8, 9, 10]]   # 직업 몫을 묶는 부(1부 · 2·3부 · 4부 · 5부)
+PARTS = [[0, 1, 2], [3, 4], [5, 6, 7], [8, 9, 10], [11], [12], [13]]   # 직업 몫을 묶는 부(1부 · 2·3부 · 4부 · 5부) · 6부는 땅마다(2026-11-30: 6부는 땅 안에서 직업 차가 바뀜 — 도인이 독뫼산성 끝에서 +0.6 뛰고, 무사는 +1.0 앞섬)
 
 
 def mode_ref(classes):
     """기준표 초안. (2026-11-14 고침) 네 직업이 모두 닿은 단계 칸만 묶고(한 직업만 앞서간 칸이 표를 흔들지 않게), 직업 몫은 부마다 따로 낸다."""
     rows = {}
-    for p in sorted(list(SIMD.glob('tank_*_off.json')) + list(SIMD.glob('tank_*_off_w0*.json'))):   # _off_w0*: 이승 기준표용 짧은 판(끔, 12시간 — 2026-11-14 밸런스 2차, 같은 직업의 여러 판은 칸마다 평균)
+    for p in sorted(list(SIMD.glob('tank_*_off.json')) + list(SIMD.glob('tank_*_off_w0*.json')) + list(SIMD.glob('tank_*_6_off_r*.json'))):   # _6_off_r2·r3: 6부를 같은 저장에서 여러 번 돌린 판(2026-11-30 — 같은 직업도 판마다 0.5쯤 흔들려서 세 판 평균, `prog 6 … off run=r2`)   # _off_w0*: 이승 기준표용 짧은 판(끔, 12시간 — 2026-11-14 밸런스 2차, 같은 직업의 여러 판은 칸마다 평균)
         d = json.loads(p.read_text(encoding='utf-8'))
         if d.get('lean') or d['cls'] not in classes:
             continue
@@ -343,7 +349,7 @@ def mode_ref(classes):
     for (w, bi), cd in sorted(cb.items()):
         ref.setdefault(w, []).append((mean([x[0] for x in cd.values()]), mean([x[1] - cls_off[(c, part_of[w])] for c, x in cd.items()])))
     print('const TANK_REF = [')
-    for w in range(11):
+    for w in range(len(WN)):
         if w not in ref:
             print('  [],')
             continue
@@ -353,7 +359,7 @@ def mode_ref(classes):
             lst.append(f'[{round(s)}, {top:.2f}]')
         print('  [' + ', '.join(lst) + '],   // ' + WN[w])
     print('];')
-    print('const TANK_CLS = {' + ', '.join(f"{c}:[{', '.join(f'{cls_off.get((c, part_of[w]), 0):.2f}' for w in range(11))}]" for c in CLASSES) + '};')
+    print('const TANK_CLS = {' + ', '.join(f"{c}:[{', '.join(f'{cls_off.get((c, part_of[w]), 0):.2f}' for w in range(len(WN)))}]" for c in CLASSES) + '};')
 
 
 # ───────────────────────── fight ─────────────────────────
@@ -493,8 +499,9 @@ async def main():
     nums = [int(a) for a in rest if a.isdigit()]
     n = int(opt.get('n', 20))
     lean = opt.get('lean')
-    global TKSET, ONLY, FCLS, LAST, RUN
+    global TKSET, ONLY, FCLS, LAST, RUN, HPLAG
     RUN = opt.get('run')
+    HPLAG = float(opt['hplag']) if opt.get('hplag') is not None else None
     LAST = bool(opt.get('last'))
     ONLY = opt['only'].split(',') if opt.get('only') else None
     FCLS = classes or CLS4
@@ -512,7 +519,7 @@ async def main():
             if mode == 'anchors':
                 await mode_anchors(b, classes or CLASSES)
             elif mode == 'prog':
-                part = rest[0] if rest and rest[0] in ('1', '23', '3', '4', '5') else '1'
+                part = rest[0] if rest and rest[0] in ('1', '23', '3', '4', '5', '6') else '1'
                 await mode_prog(b, part, classes or CLS4, lean, off)
             elif mode == 'ref':
                 mode_ref(classes or CLS4)

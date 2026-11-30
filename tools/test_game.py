@@ -7366,6 +7366,52 @@ async def main():
         check(cut100 and cutGj and cutJb and cut104 and all((OUT / n).exists() for n in ('6g-1_눈벌_1-1.png', '6g-2_눈벌_진보.png', '6g-3_눈벌_여단.png', '6g-4_눈벌_건너기카드.png', '6g-5_눈벌_무주보스.png', '6g-6_눈벌_레이드_무주.png', '6g-7_100장_혼자가는눈길.png', '6g-8_군적을_받는_장면.png', '6g-9_옛장부_군적.png', '6g-10_104장_마지막.png', '6g-11_눈벌_털벙거지_용사.png')),
               f"6부 화면: 100장 첫 연출·군적 장면·104장 마지막 연출이 실제로 뜨고, 캡처 11장(6g-1~11)이 저장됐다 {cut100} {cutGj} {cutJb} {cut104}")
         await ctxE.close()
+
+        # 6부 진 레이드(2026-11-30): 6부만 먼저 내도 진 레이드가 막히지 않는다. 눈벌(6부의 마지막 땅)에는 「다음 땅에 들어서면 열림」(S.world > w)이 없어서
+        #   7부가 없는 동안은 PART6_ONLY_JIN 임시 분기(104장을 마치면 열림, 게임의 JIN_LAST[13])를 둔다 — 7부를 넣으면 그 분기를 지우므로 ①의 눈벌 줄(「pre」·「w12」의 눈벌 칸)을 그때 고친다.
+        #   ① 열리는 때: 버들골 진(11)은 독뫼산성에, 독뫼산성 진(12)은 눈벌에 들어서면, 눈벌 진(13)은 눈벌 이야기(104장 「명부의 마지막 장」)를 마치면 열린다(그 전에는 닫히고 [레이드]에 안내 #jinLock)
+        #   ② 6부 끝(눈벌 끝 저장, 이야기 407): 진 레이드 11·12·13(땅마다 셋)이 모두 열리고, 여섯 직업의 기준 줄이 모두 있고, 땅마다 첫·마지막 레이드를 실제 싸움으로 한 번씩 깰 수 있다(권장 전투력의 3배·잘하는 손)
+        #   ③ 기준값이 이어진다: 버들골 진의 끝 기준 ≈ 독뫼산성 진의 처음 기준 ≈ (같은 저장에서 잰 값), 한 땅 안에서는 첫 → 마지막으로 커진다
+        ctxJ = await browser.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2)
+        jq = await ctxJ.new_page()
+        watch(jq, errors, '6부 진 ')
+        await fresh(jq)
+        await signup(jq, 'p6jtest', 'abcd', '진길용사')
+        await jq.wait_for_timeout(500)
+        P6J = r"""(save) => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true;
+          Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '진길용사'; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld();
+          const END = G.PART6_END, op = () => [10, 11, 12, 13].map(w => G.jinOpen(w));
+          out.w = S.world; out.main = [S.quest.main, END]; out.flag = G.PART6_ONLY_JIN; out.last13 = typeof G.JIN_LAST[13]; out.end = op();
+          S.quest.main = END - 1; out.pre = op(); S.quest.main = END;
+          S.world = 12; S.quest.main = G.PART6B_END; out.w12 = op(); S.world = 11; S.quest.main = G.PART6A_END; out.w11 = op();
+          S.world = 13; S.quest.main = END;
+          // 안내(#jinLock): 눈벌 진이 닫혀 있는 동안([레이드] 탭)만 보이고, 열리면 사라진다. 도움말에 104장이 적혀 있다
+          S.quest.main = END - 1; G.closePage && G.closePage(); G.buildTab('raid'); let lk = document.querySelector('#jinLock'); out.lock = !!lk; out.tip = lk && lk.querySelector('.qmark') ? (lk.querySelector('.qmark').dataset.tip || '') : '';
+          S.quest.main = END; G.buildTab('raid'); out.lock2 = !!document.querySelector('#jinLock');
+          out.cls = [11, 12, 13].map(w => Object.keys(G.JIN_W[w].c).length); out.rec = [11, 12, 13].map(w => [0, 1, 2].map(i => +Math.log10(G.jinRec(w, i)).toFixed(3)));
+          S.inv.potion = 9999; S.inv.elixir = 9999; S.inv.mana = 9999; out.fights = [];
+          for (const w of [11, 12, 13]) for (const i of [0, 2]) {
+            G.powK = 1; G.refreshStats(); const pw1 = G.power(G.ST), r = G.jinRec(w, i);
+            G.powK = 3 * r / pw1; G.hand = {dodge:1, counter:0.95}; G.refreshStats(); G.resetRuntime();
+            S.jin.day = ''; S.jin.n = 0; S.jin.fail = {}; const key = G.jinInfo(w, i).key, n0 = (S.jin.win || {})[key] || 0;
+            const ok = G.startJin(w, i); for (let k = 0; k < 4000 && G.raid; k++) G.update(0.05);
+            out.fights.push([w, i, ok, ((S.jin.win || {})[key] || 0) > n0]);
+          }
+          G.powK = 1; G.hand = null; G.refreshStats(); S.jin.day = ''; S.jin.n = 0; return out; }"""
+        p6jsave = json.loads((ROOT / 'docs' / 'patch-sea' / 'sim' / 'save_musa_p6c.json').read_text(encoding='utf-8'))
+        j6 = await jq.evaluate(P6J, p6jsave)
+        await jq.wait_for_timeout(300)
+        check(j6['w'] == 13 and j6['main'][0] == j6['main'][1] and j6['flag'] is True and j6['last13'] == 'function'
+              and j6['end'] == [True, True, True, True] and j6['pre'] == [True, True, True, False] and j6['w12'] == [True, True, False, False] and j6['w11'] == [True, False, False, False],
+              f"6부 진 ① 열리는 때: 버들골 진은 독뫼산성에, 독뫼산성 진은 눈벌에 들어서면 열리고, 눈벌 진은 7부가 없는 동안 눈벌 이야기(104장)를 마치면 열린다(그 앞에는 닫힘) 끝 {j6['end']} 마지막 이야기 앞 {j6['pre']} 독뫼산성 {j6['w12']} 버들골 {j6['w11']}")
+        check(j6['lock'] and '104장' in j6['tip'] and not j6['lock2'],
+              f"6부 진 ① 안내: 눈벌 진이 닫혀 있는 동안 [레이드] 탭에 잠김 안내(104장까지)가 보이고 열리면 사라진다 {j6['lock']} {j6['lock2']} {j6['tip'][:40]}")
+        rc = j6['rec']
+        check(j6['cls'] == [6, 6, 6] and all(r[0] < r[1] < r[2] for r in rc) and abs(rc[0][2] - rc[1][0]) < 0.25 and abs(rc[1][2] - rc[2][0]) < 0.25,
+              f"6부 진 ③ 기준값: 세 땅 모두 여섯 직업 줄이 있고, 한 땅 안에서 첫 → 마지막 레이드로 권장 전투력이 커지며, 앞 땅의 끝과 다음 땅의 처음이 이어진다 {j6['cls']} {rc}")
+        check(len(j6['fights']) == 6 and all(f[2] and f[3] for f in j6['fights']),
+              f"6부 진 ②: 6부 끝에서 진 레이드 11·12·13의 첫·마지막 레이드를 모두 시작하고 권장 전투력의 3배·잘하는 손으로 한 번씩 깰 수 있다 {j6['fights']}")
+        await ctxJ.close()
         await ctxB.close()
         srv.shutdown()
 
