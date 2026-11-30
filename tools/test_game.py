@@ -7352,6 +7352,46 @@ async def main():
         a = p6c['after']
         check(a['own'][:2] == [True, True] and a['own'][3] and a['own'][4] and a['gain'][0] and a['gain'][1] and a['pet0'] == [True, 13, 4, 'def'] and a['eq'] == 'c_nunbeol' and a['re'][:5] == [True, a['own'][2], True, True, 4] and a['re'][5:9] == [13, 407, e0['mig'][1], 'c_nunbeol'] and a['mythGot'] == e0['mythHave'] + 1 and a['cell'] and '이름 적은 군적' in a['cellTxt'] and a['pcell'] and p6c['title'] == ['saram', 'p6a', 'p6b', 'p6c'],
               f"6부 ⑤ 새로 얻는 것: 이름 적은 군적(104장)·눈벌 털벙거지 차림(100장)·눈벌 늙은 범(102장)·솔방울(104장)의 넋이 저장→불러오기 뒤에도 남고(신화 보물 {e0['mythHave']} → {a['mythGot']}, 깬 횟수 {e0['mig'][1]} 그대로), 군적이 엽전·경험치를 늘리고, 눈벌 큰 삽살개가 펫 목록에 있고, 별호 「이름을 부른 자」를 얻는다 {a} {p6c['title']}")
+        # 6부 닫기 마무리 ②(2026-11-30): 6부 도감(펫 2·탈것 1·아바타 4·치장 14·넋 3 = 24칸)과 별호 「사람의 땅 수집가」 dex6, 그리고 6부 땅 날씨·전멸 연출·몬스터 그림 표 점검
+        P6C_DEX = r"""() => { const G = window.__game, S = G.S, out = {}; G.quiet = true;
+          const keep = JSON.stringify([S.pets.lv, S.mount.own, S.av.own, S.skin.found, S.soul.own, S.title.own, S.title.eq]);
+          out.parts = G.dexParts(); out.cols = G.dexCount(6).map(x => x[1]); out.sum = G.dexSum(6)[1];
+          const T = G.TT.dex6; out.t = T ? [T.name, T.need, T.rank, JSON.stringify(T.eff)] : null;
+          // 6부 칸을 모두 채우되 마지막 하나(솔방울의 넋)만 비워 두면 별호가 아직 안 나오고, 채우면 나온다
+          G.PETS.forEach((p, i) => { if (G.petPart(p) === 6) S.pets.lv[i] = Math.max(S.pets.lv[i] || 0, 1); });
+          G.MOUNTS.forEach(m => { if (m.src !== 'dex' && G.mountPart(m) === 6) S.mount.own[m.k] = true; });
+          for (const k of ['c_jumak', 'c_uibyeong', 'c_nunbeol', 'p_yeodan']) S.av.own[k] = true;
+          G.SK_LIST.forEach(x => { if (x.c >= 91 && x.c <= 104) S.skin.found[x.c] = 1; });
+          G.SOULS.forEach(x => { if (G.soulPart(x) === 6 && x.k !== 'solbang') S.soul.own[x.k] = true; });
+          delete S.soul.own.solbang; delete S.title.own.dex6;
+          G.titleCheck(); out.almost = [G.dexSum(6)[0], !!S.title.own.dex6, T.prog()[0]];
+          S.soul.own.solbang = true; G.titleCheck(); out.full = [G.dexSum(6)[0], !!S.title.own.dex6];
+          S.title.eq = 'dex6'; G.refreshStats(); out.eff = [G.titleEff('atk'), G.titleEff('hp'), G.titleEff('boss')];
+          const re = G.mergeState(JSON.parse(JSON.stringify(S))); out.re = [!!re.title.own.dex6, re.title.eq];
+          G.buildTab('rec'); const rows = [...document.querySelectorAll('#dexBox tbody tr')]; out.rows = rows.length; out.row6 = rows.length ? rows[rows.length - 1].textContent.replace(/\s+/g, ' ').trim() : '';
+          // 6부 세 땅의 몬스터 그림·전멸 연출(wipeKind)이 빠짐없이 있다(보스·특별 보스·레이드 보스·잡몹 모두)
+          const types = new Set(); for (const w of [11, 12, 13]) { const C = G.SEAS[w]; for (const r of C.regions) { for (const m of r.mobs) types.add(m[0]); if (r.bossType) types.add(r.bossType); for (const sp of Object.values(r.special || {})) types.add(sp.type); } for (const r of C.raids) types.add(r.type); }
+          out.types = [...types]; out.noHd = [...types].filter(t => !G.MOB_HD[t]); out.noWipe = [...types].filter(t => { const k = G.wipeKind({type:t}); return !k || !k.n; });
+          // 땅 판 그리기(날씨 포함)가 세 땅의 지역마다 오류 없이 돈다 — 오류는 watch가 잡는다
+          const w0 = S.world, st0 = S.stage; out.themes = [];
+          for (const [w, st] of [[11, 1], [11, 11], [11, 21], [12, 1], [12, 11], [12, 21], [13, 1], [13, 11], [13, 21]]) {
+            S.world = w; G.applyWorld(); G.setStage(st); for (let i = 0; i < 6; i++) G.update(0.05); G.render(); out.themes.push(G.SEAS[w].regions[Math.min(2, Math.floor((st - 1) / 10))].theme);
+          }
+          S.world = w0; G.applyWorld(); G.setStage(st0);
+          [S.pets.lv, S.mount.own, S.av.own, S.skin.found, S.soul.own, S.title.own, S.title.eq] = JSON.parse(keep); G.refreshStats();
+          return out; }"""
+        dx = await ep.evaluate(P6C_DEX)
+        check(dx['parts'][-1] == 6 and dx['cols'] == [2, 1, 4, 14, 3] and dx['sum'] == 24 and dx['t'] and dx['t'][0] == '사람의 땅 수집가' and dx['t'][2] == 3 and '"atk":10' in dx['t'][3] and '"hp":10' in dx['t'][3] and '"boss":8' in dx['t'][3],
+              f"6부 도감: 눈벌에서 도감 6부 줄이 보이고(펫 2·탈것 1·아바타 4·치장 14·넋 3 = 24칸), 별호 「사람의 땅 수집가」(전설 등급, 공격·체력 10%·보스 피해 8%)가 있다 {dx['parts']} {dx['cols']} {dx['sum']} {dx['t']}")
+        check(dx['almost'] == [23, False, 23] and dx['full'] == [24, True] and dx['eff'] == [10, 10, 8] and dx['re'] == [True, 'dex6'] and dx['rows'] == 6 and '6부' in dx['row6'] and '24/24' in dx['row6'] and '사람의 땅 수집가' in dx['row6'],
+              f"6부 도감 별호: 23칸까지는 안 나오고 24칸을 채우면 얻으며, 달면 효과가 붙고 저장→불러오기 뒤에도 남고, [정보] 도감 표 6부 줄에 「24/24 ✓ 별호」가 뜬다 {dx['almost']} {dx['full']} {dx['eff']} {dx['re']} {dx['rows']} {dx['row6']}")
+        check(not dx['noHd'] and not dx['noWipe'] and dx['themes'] == ['dryrock', 'dryvillage', 'gwana', 'kurama', 'sanseong', 'sanseong', 'blizzard', 'jinbo', 'yeodan'],
+              f"6부 땅 점검: 세 땅의 몬스터 그림(MOB_HD)·전멸 연출 종류가 모두 있고, 땅 아홉 곳(지역 셋씩)의 판과 날씨가 오류 없이 그려진다 {dx['types']} {dx['noHd']} {dx['noWipe']} {dx['themes']}")
+        # 날씨 눈으로 확인용 캡처: 버들골 가뭄 먼지 · 독뫼산성 도깨비불 티끌 · 눈벌 눈발(눈길)
+        for nm, (w, st) in {'6h-1_버들골_먼지': (11, 1), '6h-2_독뫼산성_도깨비불': (12, 11), '6h-3_눈벌_눈발': (13, 1)}.items():
+            await ep.evaluate("([w, st]) => { const G = window.__game, S = G.S; G.quiet = true; G.closePage(); S.world = w; G.applyWorld(); G.setStage(st); for (let i = 0; i < 30; i++) G.update(0.05); }", [w, st])
+            await ep.wait_for_timeout(700); await ep.screenshot(path=str(OUT / f'{nm}.png'))
+        await ep.evaluate("() => { const G = window.__game, S = G.S; S.world = 13; G.applyWorld(); G.setStage(1); }")
         # 화면: 100장 첫 연출 · 군적을 넘기는 장면(「다시 만난 장군」 마지막 컷) · 「옛 장부」 군적 장면 · 104장 마지막 연출(6부 끝)
         await ep.evaluate("() => { const G = window.__game, q = G.MAIN_Q.find(x => x.t === '혼자 가는 눈길'); G.closePage(); G.hideModal && G.hideModal(); G.quiet = false; G.playCut(G.qShots(q).slice(0, 1), {title:G.CHAPTERS[100]}); }")
         await ep.wait_for_timeout(1500); cut100 = await ep.is_visible('#cut'); await ep.screenshot(path=str(OUT / '6g-7_100장_혼자가는눈길.png')); await ep.click('#cutSkip')

@@ -6,6 +6,7 @@
   python3 tools/sim_trans.py trial <직업> <저장.json> [k…] [n=20] [rs=0.8,1.0] [ov=D0,EHP,PW]   경지 시험 k(0~9)를 같은 방식으로(경지 시험 REALM_LADDER·fit 그대로, 11월 26일)
   python3 tools/sim_trans.py ex <직업> <저장.json> [n=10] [from=1] [to=40] [off=0]  (off = 계단 0을 시험 10보다 몇 계단 쉽게 둘지, REALM_EX.off)   끝없는 시험: 저장 그대로의 힘(powK=1)으로 계단마다 n판 — 과반을 못 이기는 첫 계단(손 모델별)
   python3 tools/sim_trans.py table <직업> <저장.json> [k…] [n=20] [rs=0.8,1.0] [ov=D0,EHP,PW]   초월 레이드 k(0~4)를 권장 전투력 80·100·130·200%로 손 모델 3가지(자동·평범·잘함) 클리어율 — 게임에 적힌 TRANS_LADDER 그대로(ov 를 주면 그 log10 기준으로 — 예: 진 레이드 수미산 값과 견줄 때)
+  trial·table 에 pwref=<다른 저장.json> 을 주면 권장 전투력 비율의 기준을 그 저장의 전투력(PW)으로 잡는다 = 두 저장을 같은 절대 힘으로 견줄 때(예: 신화 보물이 있는/없는 저장 — 없는 쪽을 pwref=있는 쪽으로 재면 보물이 더하는 공격력·체력까지 차이로 나옴. 안 주면 각 저장을 자기 전투력 기준으로 맞춰 PW에 안 잡히는 효과(받는 피해 줄임 등)만 차이로 나옴)
 - 저장은 수미산 이야기 끝(docs/patch-sea/sim/save_<직업>_ind3.json)에서 tools/sim_post.py 로 레벨을 올리며 남긴 것(예: /tmp/max700/end_musa_t650.json)
 - 재는 법·손 모델은 tools/sim_jin.py 와 같다(JS_LOAD·JS_D0·HANDS를 그대로 가져다 씀)
 """
@@ -104,6 +105,16 @@ async def load(b, path, cls):
     return page, info
 
 
+async def pw_ref(b, rest, cls, own):   # pwref=<저장.json> 이 있으면 그 저장의 전투력을 권장 전투력 비율의 기준으로
+    ref = [a[6:] for a in rest[1:] if a.startswith('pwref=')]
+    if not ref:
+        return own
+    page, info = await load(b, ref[0], cls)
+    await page.close()
+    print(f"(권장 전투력 비율 기준 = {ref[0]}의 PW 10^{math.log10(info['pw']):.3f}, 이 저장 자신의 PW는 10^{math.log10(own):.3f})", flush=True)
+    return info['pw']
+
+
 async def main():
     mode, cls = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -137,8 +148,9 @@ async def main():
             ov = [float(x) for x in [a for a in rest[1:] if a.startswith('ov=')][0][3:].split(',')] if any(a.startswith('ov=') for a in rest[1:]) else None
             rs = [float(x) for x in [a for a in rest[1:] if a.startswith('rs=')][0][3:].split(',')] if any(a.startswith('rs=') for a in rest[1:]) else RS
             page, info = await load(b, rest[0], cls)
+            pw1 = await pw_ref(b, rest, cls, info['pw'])
             for k in ks:
-                res = await page.evaluate(JS_TRIAL, [k, [[h, v] for h, v in HANDS.items()], rs, n, info['pw'], ov])
+                res = await page.evaluate(JS_TRIAL, [k, [[h, v] for h, v in HANDS.items()], rs, n, pw1, ov])
                 if 'err' in res:
                     raise SystemExit(f'k={k}: {res}')
                 print(f"## 경지 시험 {k + 1} · {cls} Lv.{info['lv']} · {n}판 (권장 전투력 비율별 클리어율)")
@@ -168,8 +180,9 @@ async def main():
             ov = [float(x) for x in [a for a in rest[1:] if a.startswith('ov=')][0][3:].split(',')] if any(a.startswith('ov=') for a in rest[1:]) else None
             rs = [float(x) for x in [a for a in rest[1:] if a.startswith('rs=')][0][3:].split(',')] if any(a.startswith('rs=') for a in rest[1:]) else RS
             page, info = await load(b, rest[0], cls)
+            pw1 = await pw_ref(b, rest, cls, info['pw'])
             for k in ks:
-                res = await page.evaluate(JS_TRANS, [k, [[h, v] for h, v in HANDS.items()], rs, n, info['pw'], ov])
+                res = await page.evaluate(JS_TRANS, [k, [[h, v] for h, v in HANDS.items()], rs, n, pw1, ov])
                 if 'err' in res:
                     raise SystemExit(f'k={k}: {res}')
                 print(f"## 초월 레이드 {k} · {cls} Lv.{info['lv']} · {n}판 (권장 전투력 비율별 클리어율)")

@@ -13546,7 +13546,7 @@ const TITLES = [
   {k:'ind1', name:'등불을 밝힌 자', need:'란카 길 이야기 끝(75장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5A_END) - PART4_END), PART5A_END - PART4_END], eff:{atk:10, hp:10}},
   {k:'ind2', name:'바다를 휘저은 자', need:'젖의 바다 이야기 끝(82장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5B_END) - PART5A_END), PART5B_END - PART5A_END], eff:{atk:11, hp:11}},
   {k:'ind3', name:'끝없는 신화', need:'수미산 이야기 끝(90장, 5부 끝)', prog:() => [Math.max(0, Math.min(S.quest.main, PART5_END) - PART5B_END), PART5_END - PART5B_END], eff:{atk:12, hp:12, exp:6}},
-  // 6부 사람의 땅(버들골·독뫼산성·눈벌 · [후보] 효과). 6부 도감 dex6은 도감 칸이 다 들어온 뒤(6부 닫기)
+  // 6부 사람의 땅(버들골·독뫼산성·눈벌 · [후보] 효과). 6부 도감 별호 dex6은 아래 도감 별호 줄에
   {k:'saram', name:'사람의 땅에 닿은 용사', need:'버들골에 닿기(6부)', prog:() => [S.world >= 11 ? 1 : 0, 1], eff:{exp:6, gold:6}},
   {k:'p6a', name:'싸리말을 엮은 자', need:'버들골 이야기 끝(95장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART6A_END) - PART5_END), PART6A_END - PART5_END], eff:{atk:12, hp:12}},
   {k:'p6b', name:'빈주먹의 제자', need:'독뫼산성 이야기 끝(99장)', prog:() => [Math.max(0, Math.min(S.quest.main, PART6B_END) - PART6A_END), PART6B_END - PART6A_END], eff:{atk:13, hp:13}},   // [후보] 설계서 C-7
@@ -13568,12 +13568,13 @@ const TITLES = [
   {k:'f_towerB', name:'흰 뱀의 벗', need:'갈림길(37장)에서 「함께 길을 간다」', prog:() => [S.fork.tower === 1 ? 1 : 0, 1], eff:{boss:8}, fork:true},
   {k:'f_yamaA', name:'이야기를 잇는 자', need:'갈림길(84장) 야마의 물음에 첫째 답', prog:() => [S.fork.yama === 0 ? 1 : 0, 1], eff:{exp:8}, fork:true},
   {k:'f_yamaB', name:'오늘을 사는 자', need:'갈림길(84장) 야마의 물음에 둘째 답', prog:() => [S.fork.yama === 1 ? 1 : 0, 1], eff:{atk:8}, fork:true},
-  // 도감 별호(물의 신화 2단계, 부별 탭): 그 부의 펫·탈것·아바타·치장·넋 구슬을 모두 모으면. 새 부를 넣으면 dex4·dex5를 잇는다
+  // 도감 별호(물의 신화 2단계, 부별 탭): 그 부의 펫·탈것·아바타·치장·넋 구슬을 모두 모으면. 새 부를 넣으면 dex4~dex6을 잇는다
   {k:'dex1', name:'삼계의 수집가', need:'1부 도감을 모두 모아요', prog:() => dexProg(1), eff:{exp:6, gold:6}},
   {k:'dex2', name:'부상의 수집가', need:'2부 도감을 모두 모아요', prog:() => dexProg(2), eff:{atk:6, hp:6}},
   {k:'dex3', name:'곤륜의 수집가', need:'3부 도감을 모두 모아요', prog:() => dexProg(3), eff:{boss:8, critDmg:10}},
   {k:'dex4', name:'바다의 수집가', need:'4부 도감을 모두 모아요', prog:() => dexProg(4), eff:{atk:8, hp:8, boss:6}},   // 물의 신화 7-2
   {k:'dex5', name:'천축의 수집가', need:'5부 도감을 모두 모아요', prog:() => dexProg(5), eff:{atk:10, hp:10, boss:8}},   // 물의 신화 9단계
+  {k:'dex6', name:'사람의 땅 수집가', need:'6부 도감을 모두 모아요', prog:() => dexProg(6), eff:{atk:10, hp:10, boss:8}},   // 6부 닫기(설계서 C-7: 5부 dex5와 같은 값)
   // 세트 도감(2026-11-17): 도감 보상을 받을 때 함께. 이름은 옛 옷차림 말(갖춤새·온갖춤)과 오방색에서
   // 주간 대요괴(11월 26일): 지난주 서버 1~3등이 이번 주 한 주 동안만 다는 별호(겉모습만). 한 주가 지나면 저절로 사라진다(titleCheck)
   {k:'wbhunt', name:'대요괴를 베어 낸 자', need:'지난주 주간 대요괴 서버 순위 1~3등(한 주 동안만)', prog:() => [wbTitleOn() ? 1 : 0, 1], eff:{}, cos:true, hide:() => !wbOpen()},
@@ -13587,7 +13588,7 @@ const TITLES = [
 const TITLE_RANK = {step:0, hunt1:0, event:0, smith:0, helper:0, sea:0, pet:0,
   hunt2:1, boss1:1, raid1:1, counter:1, reb1:1, soul:1, west:1, east:1, india:1, saram:1, f_snowA:1, f_snowB:1, f_towerA:1, f_towerB:1, f_yamaA:1, f_yamaB:1, sd1:1, sd2:1,
   myth:2, reb2:2, legend:2, three:2, sea1:2, sea2:2, ind1:2, ind2:2, p6a:2, p6b:2, pvp1:2, tower:2, haetae7:2, memNo:2, dex1:2, dex2:2, sd3:2, sd4:2,
-  taecho:3, sumeru:3, skygate:3, trueform:3, pvp2:3, rt10:3, ex30:3, ex50:3, rt5:2, ex10:2, rt3:1, wbhunt:2, sea3:3, ind3:3, mem3:3, dex3:3, dex4:3, dex5:3, sd5:3, p6c:3};
+  taecho:3, sumeru:3, skygate:3, trueform:3, pvp2:3, rt10:3, ex30:3, ex50:3, rt5:2, ex10:2, rt3:1, wbhunt:2, sea3:3, ind3:3, mem3:3, dex3:3, dex4:3, dex5:3, dex6:3, sd5:3, p6c:3};
 const TITLE_RANKS = [{n:'일반', c:'trk0'}, {n:'희귀', c:'trk1'}, {n:'영예', c:'trk2'}, {n:'전설', c:'trk3'}];
 for (const t of TITLES) t.rank = TITLE_RANK[t.k] || 0;
 const trk = k => (TT[k] && TT[k].rank) || 0;
@@ -18568,7 +18569,7 @@ function drawWeather(Rg){
     for (let i = 0; i < 4; i++){ const y = 50 + i * 28, x = ((gtime * (6 + i * 2) + i * 70) % (VW + 120)) - 120; b.fillRect(Math.round(x), y, 120, 6); b.fillRect(Math.round(x) + 20, y - 3, 70, 3); }
   } else if (t === 'cave'){
     b.fillStyle = 'rgba(10,4,6,.18)'; b.fillRect(0, 0, VW, VH);
-  } else if (t === 'snow'){
+  } else if (t === 'snow' || t === 'jinbo' || t === 'yeodan' || (t === 'blizzard' && S.world >= 11)){   // 6부 눈벌(눈길·진보·여단)도 눈발이 내림. 2부 눈보라 고개는 그대로
     b.fillStyle = '#ffffff';
     for (let i = 0; i < 40; i++){ const x = ((i * 53.7 - gtime * (8 + i % 5)) % VW + VW) % VW, y = ((i * 31.3 + gtime * (18 + i % 7)) % VH); b.fillRect(Math.round(x), Math.round(y), 1, 1); }
   } else if (t === 'lava' || t === 'blade'){
@@ -18584,6 +18585,11 @@ function drawWeather(Rg){
     const g2 = b.createRadialGradient(hero.x, hero.y - 10, 20, hero.x, hero.y - 10, 170);
     g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, t === 'dark' ? 'rgba(0,0,0,.55)' : 'rgba(0,10,5,.35)');
     b.fillStyle = g2; b.fillRect(0, 0, VW, VH);
+  } else if (t === 'sanseong'){   // 6부 독뫼산성: 성벽 사이를 떠도는 푸른 도깨비불 티끌
+    for (let i = 0; i < 9; i++){ const x = ((i * 71 + Math.sin(gtime * 0.7 + i) * 9) % VW + VW) % VW, y = VH - ((gtime * (5 + i % 3 * 2) + i * 31) % (VH - 24)); P(x, y, 1, 1, i % 2 ? '#7fd0ff' : '#d8f0ff'); }
+  } else if (t === 'dryrock' || t === 'dryvillage' || t === 'gwana'){   // 6부 버들골: 가뭄 든 땅 위로 옆으로 날리는 누런 흙먼지
+    b.fillStyle = 'rgba(214,188,130,.55)';
+    for (let i = 0; i < 12; i++){ const x = (i * 53.7 + gtime * (9 + i % 4 * 3)) % VW, y = 36 + (i * 37.1 + Math.sin(gtime * 0.8 + i) * 6 + VH) % (VH - 40); b.fillRect(Math.round(x), Math.round(y), 2, 1); }
   } else if (t === 'bamboo'){
     b.fillStyle = '#a8c060';
     for (let i = 0; i < 6; i++){ const x = ((i * 47 + gtime * 6) % VW), y = ((i * 29 + gtime * 12) % (VH - 32)) + 32; b.fillRect(Math.round(x + Math.sin(gtime * 2 + i) * 4), Math.round(y), 2, 1); }
@@ -19295,7 +19301,7 @@ Object.assign(WHO, {'설문대할망':'seolmundae', '심청':'simcheong', '개�
   '외눈박이 거인':'m:cyclops:#b8865a', '바위 장군':'m:rockgen:#4a4a5e', '칠산의 풍랑':'m:whirl:#5a6a8a', '헛그림자':'m:shade:#5a8a9a', '강철이':'m:serpent:#9a2a2a', '개구리':'m:frog:#6aa86a', '첫 거짓':'m:blackdrop:#14101e', '???':'m:blackdrop:#14101e', '뼈 이무기':'m:serpent:#e8e0d0', '물귀신':'m:mulgwi:#3a5a6a', '검은 물의 바다':'m:whirl:#1a1430'});
 Object.assign(WHO, {'라마':'rama', '락슈마나':'lakshmana', '시타':'sita', '하누만':'hanuman', '수그리바':'sugriva', '허황옥':'heo', '자타유':'m:hawk:#b8905a', '라바나':'m:ravana:#b8862a', '쿰바카르나':'m:kumbha:#7a6a8a', '마리차':'m:deer:#f0c850', '발리':'m:monkey:#c89a5a', '잠바반':'m:bear:#6a4a3a', '심히카':'m:angler:#3a2a4a', '바닷가의 락샤사':'m:rakshasa:#3a6a8a', '란카의 성문 장수':'m:rakshasa:#8a2a2a', '속삭임':'m:shade:#2a1a3a', '제석천':'indra', '성자 다디치':'sage', '꽃목걸이의 성자':'sage', '브리트라':'m:serpent:#5a4a3a', '아수라':'m:asura:#8a3a4a', '아수라 장수':'m:asura:#c8483a', '아수라 대장':'m:asura:#4a2a5a', '보물을 노리는 아수라':'m:asura:#b8862a', '둔갑한 아수라':'m:asura:#e8d8a0', '라후':'m:rahu:#2a2a4a', '야마':'yama', '사비트리':'savitri', '나치케타':'nachiketa', '제석천':'indra', '하누만':'hanuman', '라마':'rama', '시타':'sita', '마라':'mara', '지국천왕':'m:king4:#3a6a8a', '증장천왕':'m:king4:#b8483a', '광목천왕':'m:king4:#e8e4d8', '다문천왕':'m:king4:#3a3a4a', '바람의 딸':'dau1', '미움의 딸':'dau2', '욕심의 딸':'dau3', '구슬에 비친 나':'m:shade:#cfe0ff', '유혹의 환영':'m:shade:#e87aa8', '마라의 군대':'m:soldier:#4a1a3a'});   // 5부 천축(물의 신화 9단계)
 Object.assign(WHO, {'북문 야차 장수':'yasha', '성자 아가스티아':'agastya', '간다르바 왕':'gandharva', '아르주나':'arjuna', '위태천':'weitian', '비마':'bhima'});   // 6차 전직 스승
-// 6부 말한 사람(버들골·독뫼산성·눈벌). 몬스터 꼴은 대본의 등장 인물 줄(m:종류:색)과 글자까지 같아야 말하는 쪽이 표시됨. m:sonnim·m:beom·m:muju 그림은 다음 걸음에서 추가
+// 6부 말한 사람(버들골·독뫼산성·눈벌). 몬스터 꼴은 대본의 등장 인물 줄(m:종류:색)과 글자까지 같아야 말하는 쪽이 표시됨. m:sonnim·m:beom·m:muju 그림은 `MOB_HD`에 들어 있음
 Object.assign(WHO, {'늙은이':'makoe', '우막쇠':'makoe', '솔방울':'eopdong', '그림자':'eopdong', '그림자 속 목소리':'eopdong', '업동':'eopdong_a', '백초 할미':'baekcho', '복남':'boknam', '윤 현감':'yungam', '강설매':'seolmae', '덕돌':'deokdol',
   '고갯마루 객귀 대장':'m:ghost:#c8b890', '마른 자취':'m:serpent:#9a9080', '손님':'m:sonnim:#c8a0a0', '성 안의 목소리':'m:wisp:#5ab8ff', '성문 밖의 목소리':'m:wisp:#5ab8ff', '녹슨 창잡이':'m:soldier:#7a6a5a', '옛 동무의 넋':'m:soldier:#6a5a4a',
   '불가사리':'m:bulgasari:#6a5a4a', '창귀':'m:ghost:#9ab8e0', '무주':'m:muju:#7a7a84'});
