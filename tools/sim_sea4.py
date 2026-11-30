@@ -4,7 +4,7 @@
 - 출발점 end = docs/patch-sea/sim/save_<직업>_end.json(3부 끝) → 동해(46~52장)를 돌리고 save_<직업>_sea1.json 을 남긴다.
   sea1 → 남쪽 바다(53~59장) → save_<직업>_sea2.json, sea2 → 깊은 바다(60~67장) → save_<직업>_sea3.json(4부 끝, 5부 시뮬·바다 진 기준의 출발점).
   ind3(수미산 끝 저장) → 6부 첫 땅 버들골(91~95장) → save_<직업>_p6a.json (2026-11-29).
-  p6a(버들골 끝 저장) → 6부 둘째 땅 독뫼산성(96~99장) → save_<직업>_p6b.json (2026-11-30, 땅 표 [후보] — EXP_K[12] 시간 맞추기 전).
+  p6a(버들골 끝 저장) → 6부 둘째 땅 독뫼산성(96~99장) → save_<직업>_p6b.json (2026-11-30, EXP_K[12] 0.0049로 맞춤 — 눈벌 한계 측정·진행의 출발점).
 - 덮어쓰기 예: '{"over":{"SEA2.e0":160,"EXP_K.6":0.03,"gateOff":true}}' — 빌드 없이 수치를 바꿔 본다(tools/test_game.py SIM의 opts). "nosave":true 면 저장을 남기지 않는다.
   "from":"<저장 파일>" 이면 그 저장에서 시작한다(「4부부터 시작」 캐릭터의 진행을 볼 때 — 저장은 남기지 않음).
 - "saveas":"<글자>" 면 끝 저장을 save_<직업>_<OUT>_<글자>.json 으로 남긴다("from"과 함께 써도) — 9-3(레벨 문 수련)을 켠 채 이어 돌릴 때. "nolg":true 면 9-3 새 요소를 시뮬에서 끈다.
@@ -55,6 +55,7 @@ async def main():
         opts.update(over)
         r = await page.evaluate(SIM, [hours * 60, cls, opts])
         info = await page.evaluate("() => { const G = window.__game, S = G.S; return {n:G.MAIN_Q.length, q:S.quest.main, lv:S.level, st:S.maxStage, job:S.job, w:S.world, atk:G.ST.atk, hp:G.ST.maxHp, pw:G.power(G.ST), lg:S.lg ? S.lg.st : null, gd:[G.guardLv('yongsin'), G.guardLv('eopsin')], mem:S.mem ? S.mem.p : null, aw2:S.aw2 ? [S.aw2.q, !!S.aw2.got] : null}; }")
+        titles = await page.evaluate("() => window.__game.MAIN_Q.map(q => q.t)")
         await b.close()
     for line in r['log']:
         print(line[:150])
@@ -65,6 +66,8 @@ async def main():
     print('  단계: ' + ' · '.join(f"{s} {hh(f'{W}:{s}')}h" for s in (4, 8, 11, 14, 17, 21, 24, 27, 31, 33, 35, 37, 40, 45, 50, 60)))
     q0 = ends['q0'][str(W)]
     print(f"  5차 전직 {hh('J5')}h(실패 {f.get('JF5', 0)}번) · 6차 전직 {hh('J6')}h(실패 {f.get('JF6', 0)}번) · 이야기: " + ' · '.join(f"Q{q} {hh('Q' + str(q))}h" for q in range(q0, stopQ + 1, 2)))
+    stays = [(q, (f[f'Q{q}'] - f[f'Q{q - 1}']) / 60) for q in range(q0 + 1, stopQ + 1) if f'Q{q}' in f and f'Q{q - 1}' in f]   # 이야기 하나(q번째)를 앞 이야기를 마친 뒤 깨기까지 머문 시간(레벨 문에 막히면 길어짐)
+    print('  이야기 머문 시간(0.1시간 넘은 것): ' + ' · '.join(f"#{q} {titles[q - 1]} {h:.1f}h" for q, h in stays if h >= 0.1))
     print(f"  환생의 기억 {info['mem']}(진 {f.get('MF', 0)}번) " + ' '.join(f"M{k} {hh('M' + str(k))}h" for k in (4, 8, 12)) + f" · 초각성기 2 {info['aw2']} " + ' '.join(f"A{k} {hh('A' + str(k))}h" for k in (1, 3, 5)))
     for x in r.get('raids', []):
         if x['w'] == W and (str(x['k'])[:1] in ('d', 'n', 'x', 'r', 'c', 'u', 'w', 'f') or x['k'] == 'job'):
