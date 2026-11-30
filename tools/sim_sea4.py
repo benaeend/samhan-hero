@@ -1,14 +1,15 @@
 """4부 바다 진행 시뮬(물의 신화 5·7단계): 바다 하나를 처음부터 그 바다 이야기 끝까지 돌리고 이정표 표를 찍는다.
 
-사용: python3 tools/sim_sea4.py <직업: musa|jagaek|sulsa|doin|gungsa|changgaek> [최대 시간=40] [덮어쓰기 JSON] [출발점: end|sea1|sea2|sea3|ind1|ind2|ind3 (기본 end)]
+사용: python3 tools/sim_sea4.py <직업: musa|jagaek|sulsa|doin|gungsa|changgaek> [최대 시간=40] [덮어쓰기 JSON] [출발점: end|sea1|sea2|sea3|ind1|ind2|ind3|p6a (기본 end)]
 - 출발점 end = docs/patch-sea/sim/save_<직업>_end.json(3부 끝) → 동해(46~52장)를 돌리고 save_<직업>_sea1.json 을 남긴다.
   sea1 → 남쪽 바다(53~59장) → save_<직업>_sea2.json, sea2 → 깊은 바다(60~67장) → save_<직업>_sea3.json(4부 끝, 5부 시뮬·바다 진 기준의 출발점).
   ind3(수미산 끝 저장) → 6부 첫 땅 버들골(91~95장) → save_<직업>_p6a.json (2026-11-29).
+  p6a(버들골 끝 저장) → 6부 둘째 땅 독뫼산성(96~99장) → save_<직업>_p6b.json (2026-11-30, 땅 표 [후보] — EXP_K[12] 시간 맞추기 전).
 - 덮어쓰기 예: '{"over":{"SEA2.e0":160,"EXP_K.6":0.03,"gateOff":true}}' — 빌드 없이 수치를 바꿔 본다(tools/test_game.py SIM의 opts). "nosave":true 면 저장을 남기지 않는다.
   "from":"<저장 파일>" 이면 그 저장에서 시작한다(「4부부터 시작」 캐릭터의 진행을 볼 때 — 저장은 남기지 않음).
 - "saveas":"<글자>" 면 끝 저장을 save_<직업>_<OUT>_<글자>.json 으로 남긴다("from"과 함께 써도) — 9-3(레벨 문 수련)을 켠 채 이어 돌릴 때. "nolg":true 면 9-3 새 요소를 시뮬에서 끈다.
 - 이야기가 끝난 저장의 「문 없이 2시간 한계」(다음 땅 세기 정하기, 땅 표가 아직 없을 때의 임시 방법 — 2026-11-30 버들골 p6a): '{"from":"docs/patch-sea/sim/save_<직업>_p6a.json","stopQ":99999,"nosave":true,"over":{"gateOff":true,"FIELD_LATE.k":1}}' ind3 로 2시간 돌려 끝 단계를 보고
-  e = CONT[11].e0 + r×(단계−1). gateOff는 반드시 over 안에(바깥에 두면 안 먹음), FIELD_LATE.k 1은 이야기를 마친 땅의 끝없는 신화 잡몹 덜기(체력 1/5)를 꺼서 한계가 부풀지 않게.
+  e = CONT[11].e0 + r×(단계−1)(독뫼산성은 p6a 저장으로 같은 명령 — `… ,"over":{"gateOff":true}}' p6a` 의 e = CONT[12].e0 + r×(단계−1)). gateOff는 반드시 over 안에(바깥에 두면 안 먹음), FIELD_LATE.k 1은 이야기를 마친 땅의 끝없는 신화 잡몹 덜기(체력 1/5)를 꺼서 한계가 부풀지 않게.
 - 빌드된 index.html 을 쓴다(먼저 python3 tools/build.py). 40시간에 실제 2~3분, 코어 하나.
 """
 import asyncio
@@ -25,8 +26,8 @@ cls = sys.argv[1]
 hours = float(sys.argv[2]) if len(sys.argv) > 2 else 40
 over = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 start = sys.argv[4] if len(sys.argv) > 4 else 'end'
-W = {'end': 5, 'sea1': 6, 'sea2': 7, 'sea3': 8, 'ind1': 9, 'ind2': 10, 'ind3': 11}[start]          # 이번에 도는 바다·천축(세계 번호)
-OUT = {5: 'sea1', 6: 'sea2', 7: 'sea3', 8: 'ind1', 9: 'ind2', 10: 'ind3', 11: 'p6a'}[W]
+W = {'end': 5, 'sea1': 6, 'sea2': 7, 'sea3': 8, 'ind1': 9, 'ind2': 10, 'ind3': 11, 'p6a': 12}[start]          # 이번에 도는 바다·천축(세계 번호)
+OUT = {5: 'sea1', 6: 'sea2', 7: 'sea3', 8: 'ind1', 9: 'ind2', 10: 'ind3', 11: 'p6a', 12: 'p6b'}[W]
 nosave = bool(over.pop('nosave', False))
 saveas = over.pop('saveas', None)   # 저장을 save_<직업>_<OUT>_<글자>.json 으로 남김(기존 저장을 덮지 않고 9-3을 켠 채 이어 돌릴 때)
 SIMD = T.ROOT / 'docs' / 'patch-sea' / 'sim'
@@ -47,7 +48,7 @@ async def main():
         b = await T.launch(p)
         page = await (await b.new_context()).new_page()
         await T.fresh(page)
-        ends = await page.evaluate("() => { const G = window.__game; return {5:G.PART4A_END, 6:G.PART4B_END, 7:G.PART4_END, 8:G.PART5A_END, 9:G.PART5B_END, 10:G.PART5_END, 11:G.PART6A_END, n:G.MAIN_Q.length, q0:{5:G.PART3_END, 6:G.PART4A_END, 7:G.PART4B_END, 8:G.PART4_END, 9:G.PART5A_END, 10:G.PART5B_END, 11:G.PART5_END}, cap:G.LV_CAP}; }")
+        ends = await page.evaluate("() => { const G = window.__game; return {5:G.PART4A_END, 6:G.PART4B_END, 7:G.PART4_END, 8:G.PART5A_END, 9:G.PART5B_END, 10:G.PART5_END, 11:G.PART6A_END, 12:G.PART6B_END, n:G.MAIN_Q.length, q0:{5:G.PART3_END, 6:G.PART4A_END, 7:G.PART4B_END, 8:G.PART4_END, 9:G.PART5A_END, 10:G.PART5B_END, 11:G.PART5_END, 12:G.PART6A_END}, cap:G.LV_CAP}; }")
         stopQ = ends[str(W)] if ends[str(W)] and ends[str(W)] > 0 else ends['n']
         marks = list(range(120, int(hours * 60) + 1, 120))
         opts = {'dt': 0.2, 'marks': marks, 'load': save, 'raidlog': True, 'seaW': W, 'stopQ': stopQ}
@@ -66,7 +67,7 @@ async def main():
     print(f"  5차 전직 {hh('J5')}h(실패 {f.get('JF5', 0)}번) · 6차 전직 {hh('J6')}h(실패 {f.get('JF6', 0)}번) · 이야기: " + ' · '.join(f"Q{q} {hh('Q' + str(q))}h" for q in range(q0, stopQ + 1, 2)))
     print(f"  환생의 기억 {info['mem']}(진 {f.get('MF', 0)}번) " + ' '.join(f"M{k} {hh('M' + str(k))}h" for k in (4, 8, 12)) + f" · 초각성기 2 {info['aw2']} " + ' '.join(f"A{k} {hh('A' + str(k))}h" for k in (1, 3, 5)))
     for x in r.get('raids', []):
-        if x['w'] == W and (str(x['k'])[:1] in ('d', 'n', 'x', 'r', 'c', 'u', 'w') or x['k'] == 'job'):
+        if x['w'] == W and (str(x['k'])[:1] in ('d', 'n', 'x', 'r', 'c', 'u', 'w', 'f') or x['k'] == 'job'):
             print(f"  레이드 {x['k']}: {x['dur']}초 {'승' if x['win'] else '패'} (Lv{x['lv']} · {x['st']}단계 · 기준 {x['ref']})")
     end = f.get('END')
     print(f"  끝: {'%.1f시간' % (end / 60) if end else '못 닿음'} · 지금 이야기 {info['q']}/{info['n']}(멈춤 {stopQ}) · Lv{info['lv']} · {info['st']}단계 · 전직 {info['job']} · 전투력 {info['pw']:.3g} · 걸린 시간 {time.time() - t0:.0f}초")
