@@ -4621,7 +4621,12 @@ const PART6B_END = (i => i < 0 ? MAIN_Q.length : i)(MAIN_Q.findIndex(q => q.ch >
 // 6부 끝 번호(= 104장까지의 이야기 수 407 = 7부 첫 퀘스트 번호). 105장 이상 이야기(7부)가 아직 없으면 이야기 수 그대로 — 7부를 이어 붙이면 이 값은 그대로 407이고 끝없는 신화를 하는 땅(ENDLESS_W)을 7부 쪽으로 옮긴다
 const PART6_END = (i => i < 0 ? MAIN_Q.length : i)(MAIN_Q.findIndex(q => q.ch >= 105));
 // 이야기 판(quest.sv): 판마다 그때 들어 있던 이야기 수 — 그 뒤 '끝없는 신화'를 하던 저장은 새로 이어진 첫 퀘스트로 되돌린다. 5 = 3부까지 · 6 = 첫째 바다(52장)까지 · 7 = 둘째 바다(59장)까지 · 8 = 셋째 바다(67장, 4부 끝)까지 · 9 = 5부 천축(90장)까지
-const STORY_SV = 10, SV_END = {5:PART3_END, 6:PART4A_END, 7:PART4B_END, 8:PART4_END, 9:PART5_END};   // 10 = 6부가 이어질 자리(틀 ①: 이야기는 그대로, 판 번호만) — 9판(5부 끝) 뒤 '끝없는 신화'를 하던 저장은 91장 첫 퀘스트로 되돌리되 깬 횟수는 quest.myth로 옮겨 이어 센다   // PART3_END: 3부까지 이야기 수(182) = 4부 첫 퀘스트 번호
+/* ===== 7부를 내는 방법 스위치(7부 틀 ②-가, 2026-12-01 — 설계서 E-1 · F-4 ⑥) =====
+   false = 6부와 7부를 한 번에 낸다(주인 결정 — 지금 값). true = 6부를 먼저 낸 뒤 7부를 따로 얹는다.
+   이 한 줄이 아래 네 값을 같이 움직인다: 이야기 판 STORY_SV(10 → 11) · 판 끝 번호 SV_END[10](= PART6_END) · 저장 판 SAVE_BUILD(6 → 7) · 눈벌 진 열기 PART6_ONLY_JIN(지우지 않고 굳힘 — 이미 열어 쓰던 진이 안 닫히게).
+   7부 땅(14~16)을 넣을 때 따로 할 일은 LAND_END에 줄을 더하는 것(끝없는 신화 땅 ENDLESS_W가 그 표의 마지막 땅을 따라감). 그 밖의 표(LV_CAP·WORLD_NAME·EXP_K…)는 아래 「마지막 땅」 목록 그대로. */
+const PART7_AFTER6 = false;
+const STORY_SV = PART7_AFTER6 ? 11 : 10, SV_END = Object.assign({5:PART3_END, 6:PART4A_END, 7:PART4B_END, 8:PART4_END, 9:PART5_END}, PART7_AFTER6 ? {10:PART6_END} : {});   // 10 = 6부가 이어질 자리(틀 ①: 이야기는 그대로, 판 번호만) — 9판(5부 끝) 뒤 '끝없는 신화'를 하던 저장은 91장 첫 퀘스트로 되돌리되 깬 횟수는 quest.myth로 옮겨 이어 센다   // PART3_END: 3부까지 이야기 수(182) = 4부 첫 퀘스트 번호
 const MYTH_SV = 9;   // '끝없는 신화' 깬 횟수를 새 칸(quest.myth)에 옮겨 이어 세는 판(9판부터). 8판 이하는 예전처럼 횟수를 버린다
 // 5판 이상 저장을 지금 판으로 올린다(mergeState·migrateStory가 같이 씀): 옛 판의 끝(SV_END)을 넘어 '끝없는 신화'를 하던 사람은 새로 이어진 첫 퀘스트(옛 판의 끝 번호)로 되돌리고,
 // 9판부터는 넘긴 만큼(= 깬 횟수)을 quest.myth에 옮겨 적어 「끝없는 신화 n」 번호가 이어지게 한다. 아직 새 이야기가 없는 지금(SV_END[9] = 이야기 수)은 번호도 글도 그대로 끝없는 신화에 남는다
@@ -4787,19 +4792,24 @@ function bagBuy(n){
   refreshStats();
   return res;
 }
+/* (7부 틀 ②-가, 2026-12-01) 수미산 번호 · 수미산 만렙 — 숫자 700으로 못 박은 상수. 경지(초월의 경지)·레벨 문의 경지 규칙·탑·별호가 이 값에 묶인다.
+   LV_CAP[10](수미산 상한)과 일부러 따로 적는다: 누가 뒤에 수미산 상한을 올려도 「Lv.700부터 경지가 열린다」는 규칙은 안 움직이게(둘이 같은 값이라는 점은 시험이 지킨다).
+   7부 땅(상한 733 · 766 · 800)이 들어와도 경지 규칙은 이 값을 기준으로 한다: 경지 열림 = Lv.SUMI_CAP · 레벨 문·레벨 퀘스트 = max(레벨, SUMI_CAP + 경지 단) · 경지는 상한이 SUMI_CAP 위인 중간 땅(733·766)에서 쉼(realmRest) · 한 단 값은 그 땅 상한 기준(realmNeed). */
+const SUMI_W = 10, SUMI_CAP = 700;   // 수미산 세계 번호 · 수미산 만렙 — 새 땅이 생겨도 둘 다 안 바뀐다
 /* 초월의 조각(만렙 700 패치): 수미산 이야기(600)를 마친 용사에게 열리는 재화. 얻는 곳 = 끝없는 신화 5번째부터 · 오름 보상(Lv.610부터 10레벨마다) · 주간 상자.
    쓰는 곳은 아직 임시(이미 상점에 있는 물건 5종). 나중에 「초월의 경지」 소모 재료를 살 때는 TRANS_SHOP에 줄만 더한다(open = 열리는 조건) */
 /* 초월의 경지(경지 n단): Lv.700(수미산 만렙)에 닿은 뒤 번 경험치가 「모음」 대신 단으로 쌓인다(100%).
    1단에 드는 양 = Lv.700 한 레벨 몫 × realmBase, 단마다 ×realmStep(체감: 100단에 약 7.2배).
    realmBase 0.85 → 0.68(11-21): 실제 Lv.700 저장(무사·도인, 수미산 241~242단계 — 레벨 문보다 힘의 벽이 먼저 막음)에서 1단이 1.85~2.0시간이라 목표 1.2~1.8시간에 맞춤(tools/sim_realm.py). 단 100(realmMax)에서 멈추고 넘친 경험치는 예전처럼 모음.
    힘 = 단마다 공격력·체력 +realmPct%(총량 한도 +30%) · 수미산 레벨 문이 Lv.700+n까지 열림(gateLv, 최대 Lv.800) · realmEvery단마다 조각 realmGive */
-const TRANS = {lvFrom:600, lvStep:10, lvGive:10, questGive:1, weekGive:5, max:99999, color:'#b9a8ff', realmLv:700, realmMax:100, realmBase:0.68, realmStep:1.02, realmPct:0.3, realmEvery:10, realmGive:10, pillFrac:0.2};
+const TRANS = {lvFrom:600, lvStep:10, lvGive:10, questGive:1, weekGive:5, max:99999, color:'#b9a8ff', realmLv:SUMI_CAP, realmMax:100, realmBase:0.68, realmStep:1.02, realmPct:0.3, realmEvery:10, realmGive:10, pillFrac:0.2};
 const TRANS_SHOP = [   // {id, name, icon, cost(조각), week(주 한도), desc, give(), pot(물약이 나오는 물건), open?()}
   {id:'t_elixir', name:'산삼 탕약 묶음', icon:'elixir', cost:1, week:10, pot:true, desc:'산삼 탕약 11개.', give:() => { S.inv.elixir = Math.min(999, S.inv.elixir + 11); }},
   {id:'t_whet', name:'숫돌 묶음', icon:'whet', cost:2, week:5, desc:'숫돌 11개.', give:() => { S.inv.whet = Math.min(999, S.inv.whet + 11); }},
   {id:'t_ticket', name:'토벌패', icon:'ticket', cost:1, week:7, desc:'레이드에 들어갈 때 쓰는 패 1개.', give:() => { S.raid.tk++; }},
   {id:'t_mat', name:'재료 꾸러미', icon:'crystal', cost:1, week:10, desc:'지금 땅의 재료 10개.', give:() => gainMat(MAT_SRC.shop, true)},
   {id:'t_box', name:'꾸미기 상자', icon:'gift', cost:10, week:1, pot:true, desc:'꾸미기 상자를 한 번 열어요(보석 값은 조각이 대신 내요).', give:() => openAvatarBoxFree()},
+  // (7부 틀 ②-가 결정 ⑬) 쉬는 땅(realmRest — 7부 중간 땅)에서도 단약은 그대로 듣는다(open 조건을 안 건드림. 값은 realmNeed가 그 땅 상한 기준으로 셈)
   // 초월의 경지 첫 물건: 지금 단에 드는 경험치의 pillFrac(20%)만큼을 채워 줌. 주 3번 = 최대 0.6단/주(경지 속도의 1% 안팎이라 시간표를 안 흔듦)
   {id:'t_realm', name:'경지 수련 단약', icon:'shard', cost:3, week:3, desc:'초월의 경지 경험치를 지금 단에 드는 양의 20%만큼 채워요.', open:() => transRealmOpen() && S.trans.lv < TRANS.realmMax, give:() => realmGain(realmNeed(S.trans.lv) * TRANS.pillFrac)},
   // 경지 시험 · 끝없는 시험(11월 26일): 도전권은 끝없는 시험이 열린 뒤, 신화 조각 묶음은 경지가 열리면(MAT_SRC·SHARD_SRC 수급이 하루 10~20개라 묶음은 3개·주 5번 = 최대 15개로 작게), 색 바꾸기는 「경지의 빛」을 얻은 뒤
@@ -4948,7 +4958,7 @@ function giveGifts(){
     setTimeout(() => { if ($('#modal').hidden) showModal('운영 보상', `<p>${esc(g.why)}${josa(g.why, '으로', '로')} <b>보석 ${fmt(g.gems)}개</b>를 드렸어요. 불편을 드려 죄송해요.</p>`, [{label:'확인', primary:true}]); }, 1500);
   }
 }
-const SAVE_BUILD = 6;   // 저장 판 번호. 아래 staleStop 설명 참고(본 게임 1 → 물의 신화 2: 세계·장비 칸·전직·이야기가 크게 늘어서 → 6: 6부 틀 ① — 새 땅 저장(세계 11~)을 옛 화면이 이승으로 되돌려 덮지 못하게, 끝없는 신화 횟수 칸 quest.myth)
+const SAVE_BUILD = PART7_AFTER6 ? 7 : 6;   // 저장 판 번호(7 = 6부를 먼저 낸 뒤 7부를 얹을 때 — 위 PART7_AFTER6). 아래 staleStop 설명 참고(본 게임 1 → 물의 신화 2: 세계·장비 칸·전직·이야기가 크게 늘어서 → 6: 6부 틀 ① — 새 땅 저장(세계 11~)을 옛 화면이 이승으로 되돌려 덮지 못하게, 끝없는 신화 횟수 칸 quest.myth)
 const NOTE_VER = '2026-11-27-3', NOTE_KEY = KP + 'samhan-note-seen';
 // 베타 서비스(~2026-11-10)는 총정리 한 묶음으로. 앞으로의 패치는 맨 위에 새 묶음(['#', 날짜 · 제목])으로 더한다(자세한 베타 기록은 docs/beta-update-history.md)
 const NOTES = [
@@ -5826,19 +5836,20 @@ const WORLD_MAX = LV_CAP.length - 1;   // 지금 게임에 들어 있는 마지�
 /* ===== 「마지막 땅」을 보는 곳 정리(6부 틀 ①, 2026-11-29) =====
    WORLD_MAX는 「세계 표(LV_CAP·WORLD_NAME·BOSS_K…)의 길이」라는 뜻으로만 쓴다(mergeState·여정 지도·건너기 카드·순회). 「수미산 이상의 만렙 뒤 놀거리」나 「끝없는 신화를 하는 땅」을 가리킬 때는
    아래 이름 붙은 값을 쓴다 — 새 땅(11~)을 더해 WORLD_MAX가 자라도 뜻이 안 움직인다(지금 값에서는 모두 예전과 똑같은 결과).
-   · SUMI_W · inSumiUp(w) · SUMI_CAP : 수미산 번호(10) · 「수미산 이상의 땅」 · 수미산 만렙(700). 경지·초월의 조각·초월 레이드·경지 시험·레벨 문의 경지 규칙·탑 501~600층·별호 「하늘 문을 연 자」가 여기에 묶인다
+   · SUMI_W · inSumiUp(w) · SUMI_CAP : 수미산 번호(10) · 「수미산 이상의 땅」 · 수미산 만렙(700 — 7부 틀 ②-가부터 LV_CAP[10]을 안 따르고 숫자로 못 박음, 선언은 TRANS 앞). 경지·초월의 조각·초월 레이드·경지 시험·레벨 문의 경지 규칙·탑 501~600층·별호 「하늘 문을 연 자」가 여기에 묶인다
    · PART5_END · part5Done()           : 5부 끝 번호(이야기 347개) · 「5부 이야기를 마쳤나」(초월의 조각 열림·별호 「끝없는 신화」). 6부 이야기를 MAIN_Q 끝에 붙여도 PART5_END는 그대로(91장 앞 번호)
    · LAND_END · landDone(w)            : 땅마다 「그 땅 이야기를 마친 번호」(지금은 수미산 줄 하나). 끝없는 신화 사냥터 잡몹 덜기 fieldLateK가 쓴다 — 새 땅(11~)을 더하면 그 땅 이야기가 끝나는 번호 줄을 더한다
-   · ENDLESS_W                         : 끝없는 신화(이야기를 다 깬 뒤 되풀이되는 퀘스트)를 하는 땅 = 지금 수미산(10). 7부 건너편 포구가 생기면 그 세계 번호로 바꾼다(퀘스트 조건 's' + ENDLESS_W, 안내 글의 땅 이름도 함께)
+   · ENDLESS_W                         : 끝없는 신화(이야기를 다 깬 뒤 되풀이되는 퀘스트)를 하는 땅 = LAND_END의 마지막 땅(지금 눈벌 13, 7부 건너편 포구가 들어오면 16 — 7부 틀 ②-가부터 저절로 따라감). 옛 설명: 지금 수미산(10)이던 때 7부 건너편 포구가 생기면 그 세계 번호로 바꾼다(퀘스트 조건 's' + ENDLESS_W, 안내 글의 땅 이름도 함께)
    · STORY_SV · SV_END · MYTH_SV · quest.myth : 이야기 판 번호(10) · 판마다의 끝 번호 · 끝없는 신화 횟수를 옮겨 세는 판(9) · 끝없는 신화를 깬 횟수(mainQuest가 myth + (main − 이야기 수) + 1번째로 셈)
-   새 땅을 더할 때 이 목록에서 손댈 곳: ① LAND_END에 줄 ② 끝없는 신화를 새 마지막 땅으로 옮기면 ENDLESS_W·안내 글 ③ 이야기를 더하면 STORY_SV +1·SV_END[이전 판] = 이전 부 끝 번호(PART5_END는 그대로) ④ 저장 판 SAVE_BUILD +1
+   새 땅을 더할 때 이 목록에서 손댈 곳: ① LAND_END에 줄 ② (7부 틀 ②-가부터 저절로 — 끝없는 신화 땅 ENDLESS_W가 LAND_END의 마지막 땅을 따라가고 안내 글도 WORLD_NAME[ENDLESS_W]를 씀) ③ 이야기를 더하면 STORY_SV +1·SV_END[이전 판] = 이전 부 끝 번호(PART5_END는 그대로) ④ 저장 판 SAVE_BUILD +1
    ⑤ 위 「세계 표」 줄(WORLD_MAX 옆 주석) ⑥ 땅마다 줄이 따로 필요한 표 — skChCap(S.world >= 10 ? 90)·haetaeRefW(HAETAE.st)·JIN_W·JIN_LAST·RAID_WORLDS·ENTRY_RAIDS·CROSS_QW·IND_CROSS·건너기 카드([8, 9, 10]) */
-const SUMI_W = 10, SUMI_CAP = LV_CAP[SUMI_W];   // 수미산 세계 번호 · 수미산 만렙(700, LV_CAP[10]) — 새 땅이 생겨도 둘 다 안 바뀐다
+// (7부 틀 ②-가) SUMI_W · SUMI_CAP은 TRANS(경지 표)가 쓰도록 더 위로 옮겼다 — 「수미산 번호 · 수미산 만렙」 줄은 TRANS 바로 앞(4790행 근처)
 const inSumiUp = w => w >= SUMI_W;              // 「수미산 이상의 땅」(수미산·6부 땅·7부 땅)
 const part5Done = () => S.quest.main >= PART5_END;   // 5부 이야기(90장)까지 마쳤나(끝없는 신화·6부 이야기 중이면 모두 true)
 const LAND_END = {[SUMI_W]:PART5_END, [SUMI_W + 1]:PART6A_END, [SUMI_W + 2]:PART6B_END, [SUMI_W + 3]:PART6_END};          // 땅 번호 → 그 땅 이야기가 끝나는 번호(그 번호에 닿으면 마친 것). 새 땅(14~)을 더하면 줄을 더한다 — 11 버들골: 95장 끝 · 12 독뫼산성: 99장 끝 · 13 눈벌: 104장 끝(6부 끝)
 const landDone = w => LAND_END[w] != null && S.quest.main >= LAND_END[w];
-const ENDLESS_W = SUMI_W + 3;                   // 끝없는 신화를 하는 땅(지금 눈벌 13 — 이야기가 끝나는 마지막 땅. 7부를 넣으면 그 땅 번호로 다시 옮긴다, 임시)
+const ENDLESS_W = Math.max(...Object.keys(LAND_END).map(Number));   // 끝없는 신화를 하는 땅 = LAND_END(이야기가 끝나는 땅 표)의 마지막 땅. 지금 눈벌 13 — 7부 땅 줄(14~16)을 LAND_END에 더하면 저절로 건너편 포구 16(7부 틀 ②-가)
+const LV_TOP = Math.max(...LV_CAP);             // 가장 높은 땅 상한 = 만렙(지금 700 — 7부 마지막 땅 800이 들어오면 800). 경지가 다시 쌓이기 시작하는 레벨(realmRest)
 const levelCap = () => LV_CAP[S.world] || 100;
 const regionsOf = w => w >= 5 ? SEAS[w].regions : w === 4 ? KUNLUN_REGIONS : w === 3 ? BUSANG_REGIONS : w === 2 ? HEAVEN_REGIONS : w ? HELL_REGIONS : REGIONS;
 const effStage = s => S.world >= 3 ? HEAVEN_OFF + contE(s) : s + (S.world === 2 ? HEAVEN_OFF : S.world ? HELL_OFF : 0);
@@ -5938,7 +5949,7 @@ function defaultState(){
     name:'', look:defaultLook(),
     refine:Object.fromEntries(ALL_SLOTS.map(k => [k, {lv:0, drops:0, t:0, base:0}])),
     pets:{lv:Array(PET_N).fill(0), star:Array(PET_N).fill(0)}, petEq:{atk:-1, def:-1, sup:-1},
-    quest:{main:0, myth:0, tut:0, tutN:0, day:'', dp:{}, dgot:[], dall:false, sv:STORY_SV, trials:[], hid:0, hidBase:0},   // myth: 이야기를 다 깬 뒤 되풀이되는 '끝없는 신화'를 이미 깬 횟수(판 옮길 때 옮겨 적음, 번호는 myth + 1부터)
+    quest:{main:0, myth:0, mythN:0, tut:0, tutN:0, day:'', dp:{}, dgot:[], dall:false, sv:STORY_SV, trials:[], hid:0, hidBase:0},   // myth: 이야기를 다 깬 뒤 되풀이되는 '끝없는 신화'를 이미 깬 횟수(판 옮길 때 옮겨 적음, 번호는 myth + 1부터)
     week:{key:'', wp:{}, wgot:[], wall:false},
     sub:{act:{}, done:{}}, dummy:{day:'', n:0, best:0},
     raid:{first:{}, tk:TICKET_MAX, tkT:0},
@@ -6004,8 +6015,9 @@ function mergeState(d){
   // (물의 신화 버그 고침) 예전에는 여기서 2·3만 받아 지금 판(5) 저장도 들어올 때마다 1로 바뀌었고, migrateStory가 이야기를 처음부터 다시 훑어
   // '지금은 조건이 안 맞는' 옛 퀘스트에서 멈췄다 — 부상에 건너가 재련이 계승(+15)되면 「붉은 새의 깃털」(무기 +20)으로 이야기가 되돌아감.
   // 그렇게 되돌아간 저장은 세계로 되찾는다: 부상에 있으면 적어도 건너기 퀘스트(CROSS_Q), 곤륜이면 CROSS_Q4까지는 한 것
-  out.quest.sv = q && [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(q.sv) && q.sv <= STORY_SV ? q.sv : 1;
+  out.quest.sv = q && Number.isInteger(q.sv) && q.sv >= 2 && q.sv <= STORY_SV ? q.sv : 1;   // (7부 틀 ②-가) 예전엔 [2~10].includes — 판 번호가 늘어도(PART7_AFTER6) 목록을 안 고치게 범위로 바꿈. 2~STORY_SV 정수만 받는 것은 같다
   out.quest.myth = Math.max(0, Math.floor(+out.quest.myth) || 0);   // 끝없는 신화 깬 횟수(예전 저장엔 없음 → 0)
+  out.quest.mythN = Math.max(0, Math.min(99999, Math.floor(+out.quest.mythN) || 0));   // 끝없는 신화 목표 단계(7부 틀 ②-가, 예전 저장엔 없음 → 0 = 아직 안 정함: 처음 볼 때 그때의 최고 단계 + 2)
   if ('pf' in out.quest) out.quest.pf = Math.max(0, Math.min(20000, Math.floor(+out.quest.pf) || 0));   // 여의주 바닥값을 이미 챙긴 가장 큰 값(6부에서만 생김, 이상한 값은 0)
   if (out.quest.sv >= 5 && out.quest.sv < STORY_SV) svEndMove(out.quest);   // 5판(3부까지) 저장 → 6판(4부가 이어짐): 3부 뒤 '끝없는 신화'를 하던 사람은 4부 첫 퀘스트(46장)로 — migrateStory와 같은 일을 불러올 때 먼저(시뮬·미리 보기도 같게)
   if (out.quest.sv >= 5){ const m0 = Math.max(0, Math.floor(+out.quest.main) || 0), w = +d.world || 0, need = w >= 3 ? Math.max(0, CROSS_QW[Math.min(WORLD_MAX, Math.floor(w))] || 0) : 0; out.quest.main = Math.max(m0, need); }
@@ -6716,15 +6728,24 @@ function rebUp(k){
 
 // 끝없는 신화를 이미 깬 횟수 = 새 칸 quest.myth + (예전 방식으로 main을 이야기 수 위로 넘겨 센 몫 — 판을 옮기기 전 값·시험이 main을 이야기 수 위로 두는 경우)
 const mythDone = () => (S.quest.myth || 0) + Math.max(0, S.quest.main - MAIN_Q.length);
+/* 끝없는 신화 목표 단계(7부 틀 ②-가, 2026-12-01 — 설계서 F-4 ⑤): 그 퀘스트를 「받는 순간」(앞 퀘스트를 받아 이 퀘스트가 지금 퀘스트가 된 때)의 ENDLESS_W 땅 최고 단계 + MYTH_STEP로 한 번 정해
+   S.quest.mythN에 적어 둔다(0이면 아직 안 정함 → 처음 볼 때 정함). 예전 식은 40 + 2 × 번호(k)라 땅이 바뀌어도 이어 세어져, 수미산에서 100번 깬 용사가 눈벌에 가면 242단계가 목표로 나와 못 깼다.
+   번호(k)·보석·초월의 조각은 예전처럼 이어서 센다. 땅을 멀리 민 채 이야기를 마쳐도 목표는 그 순간의 최고 단계 + 2뿐이라 한꺼번에 여러 개가 채워지지도 않는다 */
+const MYTH_STEP = 2;
+function mythTarget(){
+  const Q = S.quest;
+  if (!(Q.mythN > 0)) Q.mythN = (S.best['s' + ENDLESS_W] || 0) + MYTH_STEP;
+  return Q.mythN;
+}
 function mainQuest(){
   const i = S.quest.main;
   if (i < MAIN_Q.length) return Object.assign({i}, storyQ(i));
   const k = mythDone() + 1, last = MAIN_Q[MAIN_Q.length - 1];
-  return {i:MAIN_Q.length + k - 1, ch:-1, t:`끝없는 신화 ${k}`, s:'마을 어귀로 돌아온 뒤에도 신화는 끝나지 않아요. 이야기 하나마다 ${WORLD_NAME[ENDLESS_W]} 단계가 2씩 올라가요. 막히면 경지·영약·시험·대요괴로 더 세져요.', k:'s' + ENDLESS_W, n:40 + 2 * k, gems:5000 + 300 * k, ...(k >= 5 ? {gems:500, ts:TRANS.questGive} : {})};
+  return {i:MAIN_Q.length + k - 1, ch:-1, t:`끝없는 신화 ${k}`, s:`마을 어귀로 돌아온 뒤에도 신화는 끝나지 않아요. 이야기를 받을 때마다 ${WORLD_NAME[ENDLESS_W]}에서 지금까지 간 가장 높은 단계보다 ${MYTH_STEP}단계 위가 목표예요. 막히면 경지·영약·시험·대요괴로 더 세져요.`, k:'s' + ENDLESS_W, n:mythTarget(), gems:5000 + 300 * k, ...(k >= 5 ? {gems:500, ts:TRANS.questGive} : {})};
 }
 const awakenOk = () => S.reb.n >= 1 && S.best.l1 >= 60 && !!S.raid.first.h2;
 function questCur(q){
-  { const m = /^([sl])(\d+)$/.exec(q.k); if (m && +m[2] >= 8) return m[1] === 's' ? (S.best['s' + m[2]] || 0) : (S.world >= +m[2] ? S.level : 0); }   // 5부 천축(세계 8~10, 두 자리 세계 번호까지)
+  { const m = /^([sl])(\d+)$/.exec(q.k); if (m && +m[2] >= 8) return m[1] === 's' ? (S.best['s' + m[2]] || 0) : (S.world >= +m[2] ? gateLv() : 0); }   // 5부 천축(세계 8~10, 두 자리 세계 번호까지). 레벨 퀘스트(7부 틀 ②-가): 레벨 문과 같은 규칙 — 실제 레벨과 「700 + 경지 단」 가운데 높은 쪽(경지 n단 = 레벨 문 n개, 이야기에서도). 지금 게임은 레벨 퀘스트가 700 이하라 결과가 같다
   switch (q.k){
     case 'kills': return S.rec.kills;
     case 'stage': case 's0': return S.best.s0;
@@ -6867,6 +6888,7 @@ function claimMain(){
   if (questCur(q) < q.n) return false;
   S.gems += q.gems;
   if (S.quest.main >= MAIN_Q.length) S.quest.myth = (S.quest.myth || 0) + 1; else S.quest.main++;   // 이야기가 남았으면 다음 이야기로, 다 깼으면 끝없는 신화 횟수 +1(main은 이야기 끝에 머문다)
+  S.quest.mythN = 0;   // 끝없는 신화 목표 단계는 다음 퀘스트를 받는 순간의 최고 단계 + 2로 새로 정한다(mythTarget — 바로 아래 mainQuest()가 정함)
   storyReward(q);
   if (q.ts) gainTrans(q.ts, true);
   addLog(`퀘스트 완료: ${q.t} (보석 +${q.gems}${q.ts ? ` · 초월의 조각 +${q.ts}` : ''})`, 'gain');
@@ -7080,8 +7102,13 @@ function capRaiseFix(){
 }
 /* 초월의 경지(경지 n단) */
 const transRealmOpen = () => inSumiUp(S.world) && S.level >= SUMI_CAP;   // 수미산 이상의 땅에서 Lv.700(수미산 만렙)에 닿음
-const realmOn = () => transRealmOpen() && S.level >= levelCap() && S.trans.lv < TRANS.realmMax;   // 지금 번 경험치가 경지로 쌓이나(만렙 700 · 100단 전)
-const realmNeed = n => expNeed(levelCap()) * TRANS.realmBase * Math.pow(TRANS.realmStep, n);   // n단 → n+1단에 드는 경험치
+// (7부 틀 ②-가) 경지가 쉬는 땅: 상한이 700보다 높은 중간 땅(7부 기다림개 733 · 물마루 바다 766)에서는 그 땅 만렙에 닿아도 넘친 경험치가 경지가 아니라 「모음」으로 간다 —
+// Lv.LV_TOP(7부 만렙 800)에 닿으면 다시 경지로 쌓인다. 지금 게임엔 700 넘는 땅이 없어 늘 false(= 아무것도 안 바뀜). 6부 땅(상한 633 · 666)은 700 이하라 쉬지 않는다
+const realmRest = () => levelCap() > SUMI_CAP && S.level < LV_TOP;
+const realmOn = () => transRealmOpen() && S.level >= levelCap() && S.trans.lv < TRANS.realmMax && !realmRest();   // 지금 번 경험치가 경지로 쌓이나(만렙 700 · 100단 전 · 쉬는 땅 아님)
+// n단 → n+1단에 드는 경험치. 기준 레벨 = 그 땅 상한 그대로(7부 틀 ②-가 결정): 7부 마지막 땅(800)에서는 저절로 Lv.800 한 레벨의 0.68배부터(설계서 F-4 ③ — 지금 식 그대로).
+// 설계서 E-2 ⑤의 max(700, 그 땅 상한)은 안 넣었다 — 바뀌는 곳이 6부 땅(633·666)뿐인데 그 땅은 경험치(EXP_K)가 이미 맞춰져 있어, 넣으면 경지가 3배·2배 느려진다(CLAUDE.md 「6부 틈 ③」 측정)
+const realmNeed = n => expNeed(levelCap()) * TRANS.realmBase * Math.pow(TRANS.realmStep, n);
 const realmMul = () => 1 + TRANS.realmPct / 100 * Math.min(S.trans.lv, TRANS.realmMax);   // 경지 힘(공격력·체력 배율, 최대 ×1.3)
 const gateLv = () => inSumiUp(S.world) && S.level >= TRANS.realmLv ? Math.max(S.level, TRANS.realmLv + S.trans.lv) : S.level;   // 수미산 레벨 문에서 쓰는 레벨(경지 n단 = Lv.700+n). 상한이 더 올라 레벨이 앞서면 레벨 그대로
 function capSpill(x, cap){ if (x <= 0) return; if (realmOn()) realmGain(x); else bankAdd(x, cap); }   // 만렙에서 넘친 경험치: 경지 → (100단이면) 모음
@@ -7102,12 +7129,12 @@ function realmGain(x){
   }
   return T.lv - lv0;
 }
-// 만렙 700 도착 전에 모아 둔 「모음」(Lv.700에서 번 경험치)은 경지가 열린 걸 알고 접속할 때 100%로 경지에 옮긴다. 다른 땅의 모음·상한이 더 오른 뒤 모음은 건드리지 않는다
+// 만렙 700(SUMI_CAP) 도착 전에 모아 둔 「모음」(Lv.700에서 번 경험치)은 경지가 열린 걸 알고 접속할 때 100%로 경지에 옮긴다. 다른 땅의 모음·상한이 더 오른 뒤 모음은 건드리지 않는다
 function realmBankFix(){
   if (!realmOn() || (S.expBank || 0) <= 0) return 0;
   const b = S.expBank, lv0 = S.trans.lv; S.expBank = 0;
   realmGain(b * expNeed(levelCap()));
-  addLog(`Lv.700에서 모아 둔 경험치(모음 ${b.toFixed(1)})를 초월의 경지로 옮겼어요${S.trans.lv > lv0 ? ` (${lv0}단 → ${S.trans.lv}단)` : ''}.`, 'good'); saveLocal();
+  addLog(`Lv.${SUMI_CAP}에서 모아 둔 경험치(모음 ${b.toFixed(1)})를 초월의 경지로 옮겼어요${S.trans.lv > lv0 ? ` (${lv0}단 → ${S.trans.lv}단)` : ''}.`, 'good'); saveLocal();
   return S.trans.lv - lv0;
 }
 /* 초월의 조각 */
@@ -15595,8 +15622,9 @@ const JIN_LAST_Q = MAIN_Q.findIndex(q => q.ch >= 90);
 const JIN_LAST = {10: () => S.quest.main >= JIN_LAST_Q || (S.best.s10 || 0) >= 41};
 /* (6부, 2026-11-30) 6부만 먼저 낼 때의 임시 분기 PART6_ONLY_JIN — 눈벌(13)은 6부의 마지막 땅이라 「다음 땅에 들어서면」(S.world > 13)으로는 못 연다. 설계서 B-4는 「눈벌 진은 7부 첫 땅(기다림개)에 들어서면 열림」이라
    7부가 없으면 눈벌 진이 영영 안 열린다. 그래서 7부가 없는 동안은 104장 이야기를 마치면(레벨 700에 닿아 「이름 적은 군적」을 받음 = S.quest.main >= PART6_END) 눈벌 진이 열리게 한다.
-   ★ 7부를 넣으면 이 상수와 이 아래 두 줄(`if (PART6_ONLY_JIN) JIN_LAST[13]`·`JIN_LAST_HELP[13]`)을 지우고 눈벌 진은 「7부 첫 땅 기다림개에 들어서면」(S.world > 13) 열리게 한다(설계서 B-4). jinOpen·#jinLock은 저절로 따라온다. */
-const PART6_ONLY_JIN = true;
+   ★ 7부를 넣으면(7부 틀 ②-가부터 저절로): 6부·7부를 한 번에 낼 때(PART7_AFTER6 false)는 7부 땅이 LAND_END에 들어서는 순간 이 값이 false가 되어 아래 두 줄이 꺼지고 눈벌 진은 「7부 첫 땅 기다림개에 들어서면」(S.world > 13) 열린다(설계서 B-4, 코드를 지울 필요 없음).
+   6부를 먼저 낸 뒤 7부를 얹을 때(PART7_AFTER6 true)는 계속 true — 이미 열어 쓰던 눈벌 진이 닫히지 않는다. jinOpen·#jinLock은 저절로 따라온다. 안내 글(JIN_LAST_HELP[13])의 「아직 이어지는 땅이 없어서」는 그때 7부 글 담당이 고친다. */
+const PART6_ONLY_JIN = ENDLESS_W <= SUMI_W + 3 || PART7_AFTER6;   // 지금 true(마지막 땅이 6부의 눈벌 13) — 6부만 있는 동안 · 또는 6부를 먼저 낸 경우
 if (PART6_ONLY_JIN) JIN_LAST[13] = () => S.quest.main >= PART6_END;
 // [레이드] 목록 위 「진(眞) 잠김」 안내의 도움말(JIN_LAST가 있는 땅만) — 열리는 조건을 그 땅 말로
 const JIN_LAST_HELP = {
@@ -20975,7 +21003,7 @@ function updateHud(){
   elHp.style.width = (hr * 100).toFixed(1) + '%'; setText(elHpN, fmtB(hero.hp) + '/' + fmtB(ST.maxHp));
   { const wd = hero.wound > 0 && !hero.dead && tkWoundOn() ? Math.min(100, hero.wound / ST.maxHp * 100).toFixed(1) + '%' : '0%'; if (elHpWd.style.width !== wd) elHpWd.style.width = wd; }   // 깊은 상처 줄무늬
   const mpv = hero.mp ?? mpMax(); elMp.style.width = (mpv / mpMax() * 100).toFixed(1) + '%'; setText(elMpN, Math.floor(mpv) + '/' + mpMax());
-  const atCap = S.level >= levelCap(), rl = atCap && transRealmOpen(), xr = rl ? Math.min(1, S.trans.exp / realmNeed(S.trans.lv)) : atCap ? 1 : Math.min(1, S.exp / expNeed(S.level));
+  const atCap = S.level >= levelCap(), rl = atCap && transRealmOpen() && !realmRest(), xr = rl ? Math.min(1, S.trans.exp / realmNeed(S.trans.lv)) : atCap ? 1 : Math.min(1, S.exp / expNeed(S.level));
   elXp.style.width = (xr * 100).toFixed(1) + '%'; setText(elXpN, rl ? (S.trans.lv >= TRANS.realmMax ? `경지 ${S.trans.lv}단 · 모음 ${(S.expBank || 0).toFixed(1)}` : `경지 ${S.trans.lv}단 · ${(xr * 100).toFixed(1)}%`) : atCap ? `만렙 · 모음 ${(S.expBank || 0).toFixed(1)}` : (xr * 100).toFixed(1) + '%');
   const showBoss = S.kills >= FIELD.kills && !S.autoBoss && !bossActive && !raid && bossGate().ok;
   if (elBoss.hidden === showBoss) elBoss.hidden = !showBoss;
@@ -21384,7 +21412,7 @@ function buildTrans(){
     }
     for (let i = 0; i < nSteps; i++){ const got = i < T.lvGot, el = $(`[data-r=s${i}]`), box = $(`[data-r=st${i}]`); setText(el, got ? '받음' : '·'); if (box) box.style.cssText = `padding:6px 0;border-radius:10px;text-align:center;font-weight:800;font-size:12px;border:1px solid ${got ? TRANS.color : 'var(--line)'};color:${got ? TRANS.color : 'inherit'}`; }
     setText($('#trBank'), open ? `모음 ${(S.expBank || 0).toFixed(1)}` : '');
-    setText($('#trBankMsg'), open ? (maxed ? `경지 ${TRANS.realmMax}단이라 더 번 경험치는 「모음」에 쌓아 둬요. 나중에 레벨 상한이 오르면 30%(최대 30레벨)를 레벨로 돌려줘요.` : '번 경험치는 모두 경지로 쌓여요(100%). 100단이 되면 넘친 경험치만 「모음」에 쌓아 둬요.') : 'Lv.700에 닿으면, 그 뒤 번 경험치는 경지 n단으로 쌓여요.');
+    setText($('#trBankMsg'), open ? (maxed ? `경지 ${TRANS.realmMax}단이라 더 번 경험치는 「모음」에 쌓아 둬요. 나중에 레벨 상한이 오르면 30%(최대 30레벨)를 레벨로 돌려줘요.` : realmRest() ? `이 땅(레벨 상한 ${levelCap()})에서는 번 경험치를 「모음」에 쌓아 둬요. Lv.${LV_TOP}에 닿으면 다시 경지로 쌓여요.` : '번 경험치는 모두 경지로 쌓여요(100%). 100단이 되면 넘친 경험치만 「모음」에 쌓아 둬요.') : `Lv.${SUMI_CAP}에 닿으면, 그 뒤 번 경험치는 경지 n단으로 쌓여요.`);
   };
 }
 function buildGrow(){
@@ -22146,7 +22174,7 @@ const BAG_STACK = [
   {k:'amber', n:'호박석', icon:'amber', c:'#ffc35a', hide:() => !seaOpen(), get:() => S.amber ? S.amber.raw.reduce((x, y) => x + y, 0) : 0, use:'[장비] → [세공]에서 장비 다섯 칸에 하나씩 박고 깎아 문양을 새겨요(희귀·영웅·전설·유물 — 줄마다 6·8·10·10칸). 같은 등급 4개는 [합성]으로 한 단계 위 1개가 돼요(전설 → 유물만 확률).', get2:'바다의 수문장·레이드, 상위 레이드 「진」에서 희귀 호박석이 나와요.'},
   {k:'shard', n:'신화 조각', icon:'shard', c:'#ff9de0', get:() => S.mythShard || 0, use:'[레이드] → [보물 동굴]에서 30개로 신화 보물 만들기 · [장비] → [신화]의 신화 제작 장비 · 장비 각성([장비] → 검·갑옷)에 써요.', get2:'보물 동굴(하루 2번) · 레이드(가끔, 첫 토벌 +3) · 타임 보스 · 수문장 · 1일 보스 · 강림 · 오늘의 할 일 모두 · 주간 퀘스트 · 천공의 탑 5층마다'},
   {k:'grudge', n:'원한 조각', icon:'grudge', c:'#ff8a9a', get:() => S.grudge || 0, use:'[기술] → [넋 부름]의 결이야기 · 장비 각성 · 사인검(신화 제작 장비) · 영약 다시 달이기에 써요.', get2:'부상부터 단계 보스·수문장·레이드·타임 보스·보물 동굴·백귀야행·급보·갈림길'},
-  {k:'trans', n:'초월의 조각', icon:'shard', c:'#b9a8ff', hide:() => !transShopOn(), get:() => S.trans.shard, use:'[상점] → [조각]에서 물건으로 바꿔요. Lv.700이 되면 「경지 수련 단약」도 살 수 있어요.', get2:'끝없는 신화(5번째부터) · 오름 보상(Lv.610부터 10레벨마다) · 주간 퀘스트 상자 · 경지 10단마다 · 천공의 탑 510층부터 10층마다 · 초월 레이드(주 3번)'},
+  {k:'trans', n:'초월의 조각', icon:'shard', c:'#b9a8ff', hide:() => !transShopOn(), get:() => S.trans.shard, use:`[상점] → [조각]에서 물건으로 바꿔요. Lv.${SUMI_CAP}이 되면 「경지 수련 단약」도 살 수 있어요.`, get2:'끝없는 신화(5번째부터) · 오름 보상(Lv.610부터 10레벨마다) · 주간 퀘스트 상자 · 경지 10단마다 · 천공의 탑 510층부터 10층마다 · 초월 레이드(주 3번)'},
   {k:'piece', n:'고삐 조각', icon:'rein', c:'#c8b0ff', get:() => S.mount.piece || 0, use:'[장비] → [탈것]에서 탈것을 사거나 별을 올려요.', get2:'부상부터 단계 보스·수문장·레이드·타임 보스·허수아비 4~5등급·백귀야행·주간 퀘스트·마을 부탁'},
 ];
 // 재료 말풍선(2026-11 (48), 사용자 요청): 재료 이름을 누르면 어디에 쓰고(어느 메뉴) 어디서 얻는지. data-mtip="m0|m1|m2|mat(지금 세계 재료)|shard|grudge|dust|piece|…"
@@ -26070,7 +26098,7 @@ if (location.search.indexOf('simtest') >= 0){
   Object.assign(window.__game, {cleanLook, lookPreview, heroFace, setDrawMode, openLookEditor, defaultLook});   // 남·여 모습·표정 시험
   Object.assign(window.__game, {FIELD_LATE, fieldLateK, fieldLateMob, killMob, isGateStage, mExp, gainExp, GEM_DROP, MOB_GEAR});   // 끝없는 신화 잡몹 시험
   Object.assign(window.__game, {pearlFloorP, pearlFloorGive, pearlFloorCatchUp, storyReward, MT_BY}); // 6부 여의주 바닥값 시험
-  Object.assign(window.__game, {ttiDr, takenStatic, tankPow, SUMI_W, SUMI_CAP, inSumiUp, PART5_END, PART6A_END, PART6B_END, PART6_END, part5Done, LAND_END, landDone, ENDLESS_W, JIN_LAST, PART6_ONLY_JIN, MYTH_SV, SV_END, svEndMove, mythDone, trialOpen, transRaidOpen, towerCap, claimMain});   // 6부 틀 ① 시험: 「마지막 땅」 정리·이야기 판 10·끝없는 신화 횟수(quest.myth)
+  Object.assign(window.__game, {ttiDr, takenStatic, tankPow, SUMI_W, SUMI_CAP, inSumiUp, PART5_END, PART6A_END, PART6B_END, PART6_END, part5Done, LAND_END, landDone, ENDLESS_W, JIN_LAST, PART6_ONLY_JIN, PART7_AFTER6, LV_TOP, realmRest, mythTarget, MYTH_STEP, MYTH_SV, SV_END, svEndMove, mythDone, trialOpen, transRaidOpen, towerCap, claimMain});   // 6부 틀 ① 시험: 「마지막 땅」 정리·이야기 판 10·끝없는 신화 횟수(quest.myth)
   Object.assign(window.__game, {WHO, GUARD, MOB_HD, castProp});   // 6부 연출용 그림 ① 시험: 말한 사람 표·몬스터 그림 목록(점검 도구 tools/check_part6_cuts.py)
   Object.assign(window.__game, {PET_HD, PET_HEAD, MOUNT_HD, PROPS, ISO_THEME, THEMES, buildIsoMap, hdFinish, drawPetAcc, rng, isoScenery, mobCache});   // 6부 그림 ② 시험: 새 몬스터·펫·탈것·지도·소품을 눈으로 보는 도구(tools/art_shots_part6b.py)
 }

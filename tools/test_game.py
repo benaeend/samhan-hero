@@ -6048,14 +6048,16 @@ async def main():
         check(abs(f['lv'] - 1.647) < 0.01, f"레벨 효과: Lv.600 → 700에서 공격력 ×{f['lv']}(×1.647) {f['curve']}")
         # (2026-11-29 6부: 끝없는 신화의 조건 단계가 마지막 땅(ENDLESS_W)을 따라 가서 이제 버들골 s11 — 예전 이름 s10 대신 G.ENDLESS_W로 센다. 게임 규칙은 그대로)
         # C: 끝없는 신화 4번째(그대로)·5번째부터(보석 500 + 초월의 조각 1)
-        c = await mp.evaluate(r"""() => { const G = window.__game, S = G.S, out = {}; S.quest.myth = 0; S.quest.main = G.MAIN_Q.length + 3; S.best['s' + G.ENDLESS_W] = 999; S.trans.shard = 0; S.trans.total = 0; G.luck = 0.99;   // 퀘스트 행운(6% 신화 보물·보석 덤)을 꺼서 보석이 딱 맞게
-          const q4 = G.mainQuest(); out.q4 = [q4.t, q4.gems, q4.ts || 0]; let g0 = S.gems; G.claimMain(); out.r4 = [S.gems - g0 >= 6200 && S.gems - g0 < 6200 + 2000000, S.trans.shard];
-          const q5 = G.mainQuest(); out.q5 = [q5.t, q5.gems, q5.ts || 0]; g0 = S.gems; G.claimMain(); out.r5 = [S.gems - g0, S.trans.shard];
-          S.quest.myth = 0; S.quest.main = G.MAIN_Q.length; out.q1 = [G.mainQuest().gems, G.mainQuest().ts || 0]; S.quest.main = G.MAIN_Q.length + 109; out.q110 = [G.mainQuest().gems, G.mainQuest().ts || 0, G.mainQuest().n];
+        # (2026-12-01 7부 틀 ②-가: 끝없는 신화 목표 단계가 「받는 순간의 최고 단계 + 2」로 바뀌어 받기 전에 그 단계까지 가 준다 — meet(). 번호·보석·조각은 그대로)
+        c = await mp.evaluate(r"""() => { const G = window.__game, S = G.S, out = {}; S.quest.myth = 0; S.quest.mythN = 0; S.quest.main = G.MAIN_Q.length + 3; S.best['s' + G.ENDLESS_W] = 999; S.trans.shard = 0; S.trans.total = 0; G.luck = 0.99;   // 퀘스트 행운(6% 신화 보물·보석 덤)을 꺼서 보석이 딱 맞게
+          const meet = () => { S.best['s' + G.ENDLESS_W] = Math.max(S.best['s' + G.ENDLESS_W], G.mainQuest().n); };
+          const q4 = G.mainQuest(); out.q4 = [q4.t, q4.gems, q4.ts || 0]; meet(); let g0 = S.gems; G.claimMain(); out.r4 = [S.gems - g0 >= 6200 && S.gems - g0 < 6200 + 2000000, S.trans.shard];
+          const q5 = G.mainQuest(); out.q5 = [q5.t, q5.gems, q5.ts || 0]; meet(); g0 = S.gems; G.claimMain(); out.r5 = [S.gems - g0, S.trans.shard];
+          S.quest.myth = 0; S.quest.mythN = 0; S.quest.main = G.MAIN_Q.length; out.q1 = [G.mainQuest().gems, G.mainQuest().ts || 0]; S.quest.main = G.MAIN_Q.length + 109; out.q110 = [G.mainQuest().gems, G.mainQuest().ts || 0, G.mainQuest().n - S.best['s' + G.ENDLESS_W]];   // n은 이제 「번호」가 아니라 「그때 최고 단계 + 2」 → 최고 단계와의 차 2
           // 새 방식(6부 틀 ①): main은 이야기 끝(347)에 머물고 깬 횟수는 quest.myth — 같은 번호·보석·조각, 받으면 myth만 오른다
-          S.quest.main = G.MAIN_Q.length; S.quest.myth = 3; const n4 = G.mainQuest(); out.n4 = [n4.t, n4.gems, n4.ts || 0]; g0 = S.gems; G.claimMain(); out.nr4 = [S.gems - g0 >= 6200 && S.gems - g0 < 6200 + 2000000, S.trans.shard, S.quest.main === G.MAIN_Q.length, S.quest.myth];
-          S.quest.myth = 0; S.quest.main = G.MAIN_Q.length + 4; G.luck = null; return out; }""")
-        check(c['q4'] == ['끝없는 신화 4', 6200, 0] and c['r4'][1] == 0 and c['q5'] == ['끝없는 신화 5', 500, 1] and c['r5'] == [500, 1] and c['q1'] == [5300, 0] and c['q110'] == [500, 1, 260] and c['n4'] == ['끝없는 신화 4', 6200, 0] and c['nr4'][0] and c['nr4'][2:] == [True, 4],
+          S.quest.main = G.MAIN_Q.length; S.quest.myth = 3; S.quest.mythN = 0; const n4 = G.mainQuest(); out.n4 = [n4.t, n4.gems, n4.ts || 0]; meet(); g0 = S.gems; G.claimMain(); out.nr4 = [S.gems - g0 >= 6200 && S.gems - g0 < 6200 + 2000000, S.trans.shard, S.quest.main === G.MAIN_Q.length, S.quest.myth];
+          S.quest.myth = 0; S.quest.mythN = 0; S.quest.main = G.MAIN_Q.length + 4; G.luck = null; return out; }""")
+        check(c['q4'] == ['끝없는 신화 4', 6200, 0] and c['r4'][1] == 0 and c['q5'] == ['끝없는 신화 5', 500, 1] and c['r5'] == [500, 1] and c['q1'] == [5300, 0] and c['q110'] == [500, 1, 2] and c['n4'] == ['끝없는 신화 4', 6200, 0] and c['nr4'][0] and c['nr4'][2:] == [True, 4],
               f"끝없는 신화 보상 C1: 1~4번째는 예전 그대로(보석 5,300~6,200), 5번째부터 보석 500 + 초월의 조각 1 {c}")
         # D: 오름 보상 · 주간 상자
         d = await mp.evaluate(r"""(save) => { const G = window.__game, S = G.S, out = {};
@@ -6919,7 +6921,8 @@ async def main():
           const mk = f => { const raw = JSON.parse(JSON.stringify(save)); f(raw); return G.mergeState(raw); };
           const qv = ms => [ms.quest.main, ms.quest.myth, ms.quest.sv];
           const mq = ms => { Object.assign(S.quest, ms.quest); S.quest.main = L; const q = G.mainQuest(); return [q.t, q.k, q.n, q.gems, q.ts || 0, q.ch, q.i]; };   // 이야기(91~104장)를 모두 마친 뒤(main = 이야기 끝)의 끝없는 신화 글
-          const wantMyth = k => ['끝없는 신화 ' + k, 's' + EW, 40 + 2 * k, k >= 5 ? 500 : 5000 + 300 * k, k >= 5 ? G.TRANS.questGive : 0, -1, L + k - 1];
+          const wantMyth = k => ['끝없는 신화 ' + k, 's' + EW, (S.best['s' + EW] || 0) + 2, k >= 5 ? 500 : 5000 + 300 * k,   // 목표 단계 n = 받는 순간의 최고 단계 + 2(7부 틀 ②-가 — 예전엔 40 + 2k)
+             k >= 5 ? G.TRANS.questGive : 0, -1, L + k - 1];
           o.myth = [];
           for (const k of [0, 1, 4, 5, 12, 109]){
             const ms = mk(r => { r.world = 10; r.quest.sv = 9; r.quest.main = P5 + k; delete r.quest.myth; });
@@ -6943,7 +6946,7 @@ async def main():
           // 받기: 이야기가 남았으면 main +1, 다 깼으면 myth +1(번호·보석·조각은 예전과 같은 줄) — 시작은 끝없는 신화 6번째(myth 5)
           Object.assign(S, JSON.parse(keep)); S.world = W2; S.level = CAP2; S.best['s' + W2] = 99999; S.best['l' + W2] = CAP2; S.trans.shard = 0; S.gems = 0;
           S.quest.sv = G.STORY_SV; S.quest.main = L - 1; S.quest.myth = 5;
-          const row = []; for (let i = 0; i < 4; i++){ const q = G.mainQuest(), g0 = S.gems, s0 = S.trans.shard; const ok = G.claimMain(); row.push([ok, q.t, S.gems - g0, S.trans.shard - s0, S.quest.main, S.quest.myth, G.mainQuest().t]); }
+          const row = []; for (let i = 0; i < 4; i++){ const q = G.mainQuest(), g0 = S.gems, s0 = S.trans.shard; S.best['s' + W2] = Math.max(S.best['s' + W2], q.n); const ok = G.claimMain(); row.push([ok, q.t, S.gems - g0, S.trans.shard - s0, S.quest.main, S.quest.myth, G.mainQuest().t]); }
           eq(row, [[true, G.MAIN_Q[L - 1].t, G.MAIN_Q[L - 1].gems, G.MAIN_Q[L - 1].ts || 0, L, 5, '끝없는 신화 6'], [true, '끝없는 신화 6', 500, 1, L, 6, '끝없는 신화 7'], [true, '끝없는 신화 7', 500, 1, L, 7, '끝없는 신화 8'], [true, '끝없는 신화 8', 500, 1, L, 8, '끝없는 신화 9']], '받기');
           // 시험이 main을 이야기 수 위로 두는 옛 방식(main = 347 + k)도 같은 번호: k = myth + (main − 347) + 1
           S.quest.myth = 3; S.quest.main = L + 4; eq([G.mythDone(), G.mainQuest().t], [7, '끝없는 신화 8'], '옛 방식 main 넘김');
@@ -6976,7 +6979,7 @@ async def main():
         await fpg.evaluate("() => { const G = window.__game, S = G.S; G.quiet = true; G.closePage(); S.world = G.ENDLESS_W; S.level = G.LV_CAP[G.ENDLESS_W]; S.best['s' + G.ENDLESS_W] = 99999; S.quest.main = G.MAIN_Q.length; S.quest.myth = 11; S.quest.tut = -1; G.update(0.05); G.render(); }")
         await tab(fpg, 'quest'); await fpg.wait_for_timeout(500)
         qn0 = await fpg.inner_text('#mqNo'); qt0 = await fpg.inner_text('#mqTitle')
-        await fpg.evaluate("() => { const G = window.__game; G.claimMain(); }"); await fpg.wait_for_timeout(500)
+        await fpg.evaluate("() => { const G = window.__game, S = G.S; S.best['s' + G.ENDLESS_W] = Math.max(S.best['s' + G.ENDLESS_W], G.mainQuest().n); G.claimMain(); }"); await fpg.wait_for_timeout(500)
         qn1 = await fpg.inner_text('#mqNo'); qt1 = await fpg.inner_text('#mqTitle')
         check(qn0 == '끝없는 신화 12' and qt0 == '끝없는 신화 12' and qn1 == '끝없는 신화 13' and qt1 == '끝없는 신화 13', f"틀 ①: [퀘스트] 카드의 끝없는 신화 번호가 myth에서 이어지고 받으면 하나 오른다 {qn0}/{qt0} → {qn1}/{qt1}")
         await fpg.evaluate("() => { const G = window.__game; G.closePage(); }")
@@ -7054,6 +7057,184 @@ async def main():
         check(h1['cross1'] == [True, True, 11, 700] and h1['re1'] == [11, 700, 4321, 40, 777, 700] and h1['cross2'] == [True, True, 12, 700] and h1['re2'] == [12, 700, 4321, 40, 777, 700] and h1['re3'] == [12, 700, 4321, 40, 777],
               f"6부 틈 ①(d): 건너기로 버들골 → 독뫼산성에 선 Lv.700 용사가 저장했다 불러오기를 되풀이해도 레벨 700 · 경지 40단 그대로(최고 레벨 기록도 700) {h1['cross1']} {h1['re1']} {h1['cross2']} {h1['re2']} {h1['re3']}")
         await ctxH.close()
+
+        # 7부 틀 ②-가(2026-12-01): 만렙 800을 받을 틀만 만든다 — 새 땅·새 장비·글은 아직 없고, 지금(만렙 700) 게임과 결과가 같아야 한다(설계서 E-2 ①④⑤⑥⑬⑭ + F-4 ② · ⑤ · ⑥).
+        #   (a) 이름 붙은 값: SUMI_CAP 700(못 박음, LV_CAP[10]·TRANS.realmLv와 같은 값) · LV_TOP 700 · 끝없는 신화 땅 = LAND_END의 마지막 땅(13) · 이야기 판 10 · 저장 판 6 · 눈벌 진 임시 분기 켜짐
+        #   (b) 경지 열림·쌓임·레벨 문·쉼이 옛 식과 같다(세계 0~13 × 레벨 × 경지 단 96칸) · 한 단 값도 세계 10~13 모두 옛 식 그대로(설계서 E-2 ⑤의 max(700, 상한)은 6부 땅을 3배·2배 느리게 해서 안 넣음 — 6부 틈 ③)
+        #   (c) 이야기의 「레벨 n 달성」 퀘스트 전부(l8~l13)가 옛 식(실제 레벨)과 같은 결과 — 모두 700 이하라 경지가 결과를 안 바꿈 · 경험치 막대 글도 같다
+        #   (d) 끝없는 신화 목표 단계 = 받는 순간의 눈벌 최고 단계 + 2(이어서 센 번호·보석·조각은 그대로): 막 이야기를 마친 용사 · 받는 동안 단계가 올라가도 목표 고정 · 받으면 다음 목표 새로 정함 ·
+        #       수미산에서 100번 깬 용사가 눈벌에 와도 목표가 242가 아니라 최고 단계 + 2(6부 틈 ② 해결) · 멀리 민 채 이야기를 마쳐도 한꺼번에 안 채워짐 · 저장 왕복·이상한 값·옛 저장
+        #   (e) 가짜 환경(LV_CAP 끝에 800 한 칸 + 시험 안에서 눈벌 상한을 733·766·800으로 바꿔 봄 — 게임 코드엔 안 남김): 7부 중간 땅(733·766)에서 경지는 쉬고(넘친 경험치는 모음) 800에 닿으면 다시 쌓임 ·
+        #       한 단 값 = 그 땅 상한 기준 그대로(800이면 Lv.800 한 레벨의 0.68배 = 700의 1.02^100배) · 레벨 퀘스트는 경지 1단 = 문 1개(700 + 단)로 지나감 · 경험치 막대 글·초월 화면 글
+        #   (f) 스위치(PART7_AFTER6 · LAND_END 줄 더하기): 6부를 먼저 낼 때(true) 이야기 판 11 · 판 끝 SV_END[10] · 저장 판 7 · 눈벌 진 굳힘 · 7부 땅이 들어올 때(한 번에) 끝없는 신화 땅 16 · 눈벌 진 임시 분기 꺼짐
+        ctxF2a = await browser.new_context(viewport={'width': 390, 'height': 844})
+        pgF2a = await ctxF2a.new_page()
+        watch(pgF2a, errors, '틀②가 ')
+        await fresh(pgF2a)
+        await signup(pgF2a, 'frame2a', 'abcd', '틀이가용사')
+        await pgF2a.wait_for_timeout(500)
+        saveF2 = json.loads((ROOT / 'tools' / 'beta_saves' / '90_musa_ind3_end.json').read_text(encoding='utf-8'))['save']
+        F2A_REAL = r"""(save) => { const G = window.__game, S = G.S, o = {bad:[]}; G.quiet = true; G.noFork = true; G.luck = 0.99; const keep = JSON.stringify(S);
+          const eq = (a, b, ...tag) => { if (JSON.stringify(a) !== JSON.stringify(b) && o.bad.length < 8) o.bad.push([tag, a, b]); };
+          const L = G.MAIN_Q.length, P5 = G.PART5_END, EW = G.ENDLESS_W, bk = 's' + EW, hud = () => { G.updateHud(); return document.querySelector('#xpnum').textContent; };
+          // (a) 이름 붙은 값
+          o.c = {sumiCap:G.SUMI_CAP, lv10:G.LV_CAP[10], realmLv:G.TRANS.realmLv, top:G.LV_TOP, maxCap:Math.max(...G.LV_CAP), endless:EW, lastLand:Math.max(...Object.keys(G.LAND_END).map(Number)), sv:G.STORY_SV, svEnd:Object.keys(G.SV_END).join(), build:G.SAVE_BUILD_, after6:G.PART7_AFTER6, jin:G.PART6_ONLY_JIN, jin13:typeof G.JIN_LAST[13], step:G.MYTH_STEP, dq:G.defaultState().quest.mythN, dsv:G.defaultState().quest.sv, dbuild:G.defaultState().saveBuild};
+          // (b) 경지 격자 — 옛 식: 열림 = 수미산 이상 땅 + Lv.700 · 쌓임 = 열림 + 레벨 ≥ 그 땅 상한 + 100단 전 · 문 = 열림이면 max(레벨, 700 + 단) · 쉼 = 없음
+          let n = 0;
+          for (const w of [0, 4, 8, 9, 10, 11, 12, 13]) for (const lv of [100, 600, 699, 700]) for (const tl of [0, 40, 100]){
+            S.world = w; S.level = lv; S.trans.lv = tl; n++;
+            const open = w >= 10 && lv >= 700;
+            eq([G.transRealmOpen(), G.realmOn(), G.gateLv(), G.realmRest()], [open, open && lv >= G.LV_CAP[w] && tl < 100, open ? Math.max(lv, 700 + tl) : lv, false], 'realm', w, lv, tl);
+          }
+          o.n = n;
+          // 한 단 값: 세계 10 · 11 · 12 · 13 모두 옛 식(그 땅 상한의 필요 경험치 × 0.68 × 1.02^단)과 글자까지 같다(6부 땅 633 · 666도 안 바뀜)
+          for (const w of [10, 11, 12, 13]) for (const k of [0, 1, 40, 99]){ S.world = w; S.level = 700; eq(G.realmNeed(k), G.expNeed(G.LV_CAP[w]) * 0.68 * Math.pow(1.02, k), 'need', w, k); }
+          // (c) 레벨 퀘스트: 이야기의 l8~l13 전부 — 옛 식(실제 레벨)과 같은 결과
+          const lq = G.MAIN_Q.filter(q => /^l\d+$/.test(q.k) && +q.k.slice(1) >= 8); o.lq = [lq.length, Math.max(...lq.map(q => q.n))]; let m = 0;
+          for (const w of [8, 9, 10, 11, 12, 13]) for (const lv of [100, 500, 600, 650, 699, 700]) for (const tl of [0, 40, 100]){
+            S.world = w; S.level = lv; S.trans.lv = tl;
+            for (const q of lq){ const cur = G.questCur(q), old = w >= +q.k.slice(1) ? lv : 0; m++; eq([cur >= q.n, Math.min(cur, q.n)], [old >= q.n, Math.min(old, q.n)], 'lq', q.k, q.n, w, lv, tl); }
+          }
+          o.m = m;
+          // 경험치 막대 글(지금 게임: 쉬는 땅이 없어 예전과 같다)
+          o.hud = {};
+          for (const [w, lv, tl] of [[10, 700, 40], [10, 700, 100], [10, 699, 40], [13, 700, 0], [11, 700, 40], [0, 100, 0]]){ S.world = w; S.level = lv; S.trans.lv = tl; S.exp = 0; S.expBank = 1.5; o.hud[w + ':' + lv + ':' + tl] = hud(); }
+          // (d) 끝없는 신화 목표 단계
+          Object.assign(S, JSON.parse(keep)); S.world = 13; S.level = 700; S.trans.lv = 0; S.quest.sv = G.STORY_SV; S.quest.tut = -1; S.trans.shard = 0;
+          const reset = (main, myth, best) => { S.quest.main = main; S.quest.myth = myth; S.quest.mythN = 0; S.best[bk] = best; };
+          reset(L, 0, 60); let q = G.mainQuest(); o.d1 = [q.t, q.k, q.n, q.gems, G.questCur(q), G.claimMain()];   // 목표 62, 아직 60 → 못 받음
+          S.best[bk] = 61; o.d1b = [G.mainQuest().n, S.quest.mythN, G.claimMain()];   // 받는 순간에 정한 목표가 그대로(62) · 61은 모자람
+          S.best[bk] = 75; o.d1c = [G.mainQuest().n, G.claimMain(), S.quest.myth, S.quest.main === L, S.quest.mythN];   // 75 ≥ 62 받음 → 횟수 1, 목표는 받은 직후 새로(75 + 2 = 77)
+          q = G.mainQuest(); o.d1d = [q.t, q.n, q.gems, q.ts || 0, S.quest.mythN];   // 다음: 끝없는 신화 2, 75 + 2 = 77
+          // 수미산에서 100번 깬 용사(9판 저장, main = 5부 끝 + 100)가 6부를 마치고 눈벌에서 — 예전 242단계 → 지금 최고 단계 + 2
+          { const raw = JSON.parse(JSON.stringify(save)); raw.world = 10; raw.quest.sv = 9; raw.quest.main = P5 + 100; delete raw.quest.myth; delete raw.quest.mythN; const ms = G.mergeState(raw);
+            Object.assign(S.quest, ms.quest); S.quest.main = L; S.best[bk] = 50; S.world = 13; S.level = 700;
+            q = G.mainQuest(); o.d2 = [ms.quest.myth, q.t, q.n, G.questCur(q) >= q.n, q.gems, q.ts || 0];   // [100, '끝없는 신화 101', 52, false, 500, 1]
+            S.best[bk] = 52; o.d2b = [G.claimMain(), S.quest.myth, G.mainQuest().t, G.mainQuest().n]; }   // 52에 닿아 받음 → 101, 다음 102 · 54
+          // 멀리 민 채 이야기의 마지막 퀘스트(104장, Lv.700)를 받아도 끝없는 신화 한 개만 새로 시작 — 목표 최고 단계 + 2라 한꺼번에 안 채워짐
+          reset(L - 1, 0, 150); S.world = 13; S.level = 700; q = G.mainQuest(); o.d3 = [q.k, q.n, G.claimMain(), S.quest.main === L, S.quest.myth]; q = G.mainQuest(); o.d3b = [q.t, q.n, G.questCur(q) >= q.n, S.quest.mythN];   // ['l13', 700, true, true, 0] [끝없는 신화 1, 152, false, 152]
+          // 저장 왕복 · 이상한 값 · 옛 저장(칸 없음)
+          S.quest.mythN = 321; const re = G.mergeState(JSON.parse(JSON.stringify(S))); o.d4 = [re.quest.mythN, re.quest.myth, re.quest.main === L];
+          o.d4b = [-5, 3.7, 'x', null, 1e9].map(v => { const r = JSON.parse(JSON.stringify(S)); r.quest.mythN = v; return G.mergeState(r).quest.mythN; });
+          { const r = JSON.parse(JSON.stringify(S)); delete r.quest.mythN; const ms = G.mergeState(r); Object.assign(S.quest, ms.quest); S.best[bk] = 88; o.d4c = [ms.quest.mythN, G.mainQuest().n]; }   // [0, 90]: 칸 없던 저장은 처음 볼 때의 최고 단계 + 2
+          // 안내 글(예전 글은 따옴표가 잘못돼 「${…}」가 그대로 보였다)
+          o.d5 = [G.mainQuest().s.includes('눈벌'), G.mainQuest().s.includes('${'), G.mainQuest().s.includes('2단계')];
+          Object.assign(S, JSON.parse(keep));
+          return o; }"""
+        f2a = await pgF2a.evaluate(F2A_REAL, saveF2)
+        f2c = f2a['c']
+        check(f2c['sumiCap'] == 700 and f2c['lv10'] == 700 and f2c['realmLv'] == 700 and f2c['top'] == 700 and f2c['maxCap'] == 700 and f2c['endless'] == 13 and f2c['lastLand'] == 13 and f2c['sv'] == 10 and f2c['svEnd'] == '5,6,7,8,9' and f2c['build'] == 6 and f2c['after6'] is False and f2c['jin'] is True and f2c['jin13'] == 'function' and f2c['step'] == 2 and f2c['dq'] == 0 and f2c['dsv'] == 10 and f2c['dbuild'] == 6,
+              f"7부 틀 ②-가 (a): 수미산 만렙 700(못 박은 상수 = LV_CAP[10] = 경지 시작 레벨) · 가장 높은 땅 상한 700 · 끝없는 신화 땅 13(= 땅 표의 마지막) · 이야기 판 10 · 저장 판 6 · 눈벌 진 임시 분기 켜짐 · 스위치 꺼짐 {f2c}")
+        check(f2a['n'] == 96 and not f2a['bad'], f"7부 틀 ②-가 (b): 경지 열림·쌓임·레벨 문·쉼이 옛 식과 같고(세계 8 × 레벨 4 × 경지 3 = {f2a['n']}칸), 한 단 값도 세계 10~13(수미산·6부 세 땅, 상한 700·633·666·700)에서 옛 식과 글자까지 같다 {f2a['bad']}")
+        check(f2a['lq'][0] >= 20 and f2a['lq'][1] == 700 and f2a['m'] > 3000 and not f2a['bad'],
+              f"7부 틀 ②-가 (c): 이야기의 레벨 퀘스트(l8~l13) {f2a['lq'][0]}개(가장 높은 목표 {f2a['lq'][1]})가 세계 6 × 레벨 6 × 경지 3 × 퀘스트 = {f2a['m']}칸에서 옛 식(실제 레벨)과 같은 결과 {f2a['bad']}")
+        f2h = f2a['hud']
+        check(f2h['10:700:40'].startswith('경지 40단 · ') and f2h['10:700:100'].startswith('경지 100단 · 모음 1.5') and f2h['10:699:40'].endswith('%') and '경지' not in f2h['10:699:40'] and f2h['13:700:0'].startswith('경지 0단 · ') and f2h['11:700:40'].startswith('경지 40단 · ') and f2h['0:100:0'].startswith('만렙 · 모음 1.5'),
+              f"7부 틀 ②-가 (c): 경험치 막대 글이 예전과 같다(경지 n단 · 100단 모음 · 700 전 % · 만렙 모음) {f2h}")
+        check(f2a['d1'] == ['끝없는 신화 1', 's13', 62, 5300, 60, False] and f2a['d1b'] == [62, 62, False] and f2a['d1c'] == [62, True, 1, True, 77] and f2a['d1d'][:4] == ['끝없는 신화 2', 77, 5600, 0] and f2a['d1d'][4] == 77,
+              f"7부 틀 ②-가 (d): 끝없는 신화 목표 단계 = 받는 순간의 눈벌 최고 단계(60) + 2 = 62, 받는 동안 단계가 올라가도(61 · 75) 목표는 62 그대로, 받으면 횟수 1 · 다음 목표는 그때 최고 단계(75) + 2 = 77 · 보석 5,300 → 5,600 {f2a['d1']} {f2a['d1b']} {f2a['d1c']} {f2a['d1d']}")
+        check(f2a['d2'] == [100, '끝없는 신화 101', 52, False, 500, 1] and f2a['d2b'] == [True, 101, '끝없는 신화 102', 54],
+              f"7부 틀 ②-가 (d): 수미산에서 100번 깬 용사가 눈벌에 와도 목표가 242가 아니라 최고 단계(50) + 2 = 52이고 닿으면 받는다(번호 101 → 102 · 보석 500 + 조각 1 그대로) — 6부 틈 ② {f2a['d2']} {f2a['d2b']}")
+        check(f2a['d3'] == ['l13', 700, True, True, 0] and f2a['d3b'] == ['끝없는 신화 1', 152, False, 152],
+              f"7부 틀 ②-가 (d): 눈벌을 150단계까지 멀리 민 채 104장 마지막 퀘스트를 받아도 끝없는 신화 1의 목표는 152(최고 단계 + 2) — 한꺼번에 채워지지 않는다 {f2a['d3']} {f2a['d3b']}")
+        check(f2a['d4'] == [321, 0, True] and f2a['d4b'] == [0, 3, 0, 0, 99999] and f2a['d4c'] == [0, 90] and f2a['d5'] == [True, False, True],
+              f"7부 틀 ②-가 (d): 목표 단계 저장 왕복(321 그대로) · 이상한 값 걸러내기(-5 · 3.7 · 'x' · null · 1e9 → 0 · 3 · 0 · 0 · 99999) · 칸 없던 옛 저장은 처음 볼 때 최고 단계(88) + 2 = 90 · 안내 글에 「눈벌」·「2단계」(「${{…}}」 글자 없음) {f2a['d4']} {f2a['d4b']} {f2a['d4c']} {f2a['d5']}")
+        await ctxF2a.close()
+        # (e) 가짜 환경: LV_CAP 끝에 800 한 칸을 더해 LV_TOP 800으로 — 눈벌(세계 13, 자료가 다 있는 땅)의 상한을 시험 안에서 733·766·800으로 바꿔 7부 땅 자리로 쓴다
+        html = (ROOT / 'index.html').read_text(encoding='utf-8')
+        capOldF2 = 'const LV_CAP = [100, 200, 300, 400, 500, 516, 533, 550, 566, 583, 700, 633, 666, 700];'
+        landOldF2 = '[SUMI_W + 3]:PART6_END};'
+        swOldF2 = 'const PART7_AFTER6 = false;'
+        assert capOldF2 in html and landOldF2 in html and swOldF2 in html, 'LV_CAP · LAND_END · PART7_AFTER6 줄이 바뀌었어요 — 틀 ②-가 가짜 환경 시험을 고쳐 주세요'
+        F2A_FAKE = r"""(save) => { const G = window.__game, S = G.S, o = {bad:[]}; G.quiet = true; G.noFork = true; G.luck = 0.99; const keep = JSON.stringify(S), cap13 = G.LV_CAP[13];
+          const eq = (a, b, ...tag) => { if (JSON.stringify(a) !== JSON.stringify(b) && o.bad.length < 8) o.bad.push([tag, a, b]); };
+          const hud = () => { G.updateHud(); return document.querySelector('#xpnum').textContent; };
+          o.c = {top:G.LV_TOP, wmax:G.WORLD_MAX, sumi:G.SUMI_CAP, endless:G.ENDLESS_W, realmLv:G.TRANS.realmLv};
+          S.world = 13; let n = 0;
+          // 쉼 격자: 상한 700(눈벌 그대로) · 733 · 766 · 800 × 레벨 × 경지 단
+          for (const cap of [700, 733, 766, 800]){ G.LV_CAP[13] = cap; for (const lv of [699, 700, 733, 766, 799, 800]) for (const tl of [0, 40, 100]){
+            S.level = lv; S.trans.lv = tl; n++;
+            const open = lv >= 700, rest = cap > 700 && lv < 800;
+            eq([G.transRealmOpen(), G.realmRest(), G.realmOn(), G.gateLv()], [open, rest, open && lv >= cap && tl < 100 && !rest, open ? Math.max(lv, 700 + tl) : lv], 'rest', cap, lv, tl);
+          } }
+          o.n = n;
+          // 넘친 경험치: 쉬는 땅은 모음으로, 800에 닿으면(또는 상한 700 땅은 늘) 경지로, 100단은 모음으로
+          const spill = (cap, lv, tl) => { G.LV_CAP[13] = cap; S.level = lv; S.trans.lv = tl; S.trans.exp = 0; S.expBank = 0; const x = G.realmNeed(Math.min(tl, 98)) * 0.01; G.gainExp(x, {raw:true}); return [S.trans.exp > 0, S.expBank > 0, S.trans.lv]; };
+          o.spill = {r733:spill(733, 733, 40), r766:spill(766, 766, 40), r800:spill(800, 800, 40), r800hi:spill(733, 800, 40), r700:spill(700, 700, 40), r800max:spill(800, 800, 100)};
+          // 한 단 값 기준: 그 땅 상한(7부 마지막 땅 800이면 Lv.800 한 레벨의 0.68배부터)
+          const need = cap => { G.LV_CAP[13] = cap; S.level = 700; return G.realmNeed(0); };
+          o.ratio = [need(800) / need(700), need(733) / need(700), need(633) / need(700)];
+          { G.LV_CAP[13] = 800; S.level = 800; const a = G.realmNeed(0), b = G.realmNeed(40); o.step = +(b / a).toFixed(6); o.base = +(a / G.expNeed(800)).toFixed(6); }
+          // 경험치 막대 글
+          o.hud = {};
+          for (const [cap, lv, tl] of [[733, 733, 40], [766, 766, 40], [800, 800, 40], [733, 800, 40], [800, 800, 100], [700, 700, 40]]){ G.LV_CAP[13] = cap; S.world = 13; S.level = lv; S.trans.lv = tl; S.exp = 0; S.expBank = 2.5; o.hud[cap + ':' + lv + ':' + tl] = hud(); }
+          // 레벨 퀘스트(경지 1단 = 문 1개): 가짜 퀘스트 l13 n 738 — 700 + 38 = 738
+          G.LV_CAP[13] = 800; S.world = 13; const fq = {k:'l13', n:738}, fq2 = {k:'l14', n:700};
+          o.lq = [[700, 38], [700, 37], [740, 0], [699, 100], [733, 5], [733, 38], [800, 0]].map(([lv, tl]) => { S.level = lv; S.trans.lv = tl; return G.questCur(fq) >= fq.n; });   // [true, false, true, false, false, true, true]
+          S.level = 800; S.trans.lv = 100; o.lq2 = G.questCur(fq2);   // 아직 그 땅(14)에 안 갔으면 0
+          // 초월 화면 글(쉬는 땅 안내)
+          G.LV_CAP[13] = 733; S.world = 13; S.level = 733; S.trans.lv = 40; S.expBank = 0; let msg = '';
+          try { const f = G.buildTrans(); f(); msg = document.querySelector('#trBankMsg').textContent; } catch (e) { msg = 'ERR ' + e; }
+          o.msg = msg; G.LV_CAP[13] = 800; S.level = 800; try { const f = G.buildTrans(); f(); o.msg800 = document.querySelector('#trBankMsg').textContent; } catch (e) { o.msg800 = 'ERR ' + e; }
+          G.LV_CAP[13] = cap13; Object.assign(S, JSON.parse(keep));
+          return o; }"""
+        fakeF2a = OUT / '_f2a_top800.html'
+        fakeF2a.write_text(html.replace(capOldF2, capOldF2.replace('666, 700];', '666, 700, 800];')), encoding='utf-8')
+        ctxF2b = await browser.new_context(viewport={'width': 390, 'height': 844})
+        pgF2b = await ctxF2b.new_page()
+        watch(pgF2b, errors, '틀②가 가짜 ')
+        fakeUrlF2 = fakeF2a.as_uri() + '?simtest'
+        await pgF2b.goto(fakeUrlF2); await pgF2b.evaluate("() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} Storage.prototype.setItem = function(){}; }"); await pgF2b.goto(fakeUrlF2); await pgF2b.wait_for_timeout(800)
+        f2b = await pgF2b.evaluate(F2A_FAKE, saveF2)
+        check(f2b['c'] == {'top': 800, 'wmax': 14, 'sumi': 700, 'endless': 13, 'realmLv': 700}, f"7부 틀 ②-가 (e) 가짜 환경: 가장 높은 땅 상한 800 · 수미산 만렙 700(안 움직임) · 끝없는 신화 땅 13 · 경지 시작 레벨 700 {f2b['c']}")
+        check(f2b['n'] == 72 and not f2b['bad'], f"7부 틀 ②-가 (e): 경지 열림·쉼·쌓임·레벨 문 — 상한 700·733·766·800 땅 × 레벨 6 × 경지 3 = {f2b['n']}칸이 식과 같다(상한이 700 위인 땅은 Lv.800 전까지 쉼) {f2b['bad']}")
+        f2sp = f2b['spill']
+        check(f2sp['r733'] == [False, True, 40] and f2sp['r766'] == [False, True, 40] and f2sp['r800'] == [True, False, 40] and f2sp['r800hi'] == [True, False, 40] and f2sp['r700'] == [True, False, 40] and f2sp['r800max'][0] is False and f2sp['r800max'][1] is True,
+              f"7부 틀 ②-가 (e): 넘친 경험치 — 7부 중간 땅(상한 733·766)은 경지가 아니라 모음, Lv.800에 닿으면(그 땅 상한이든 아니든) 경지, 상한 700 땅은 지금처럼 경지, 100단은 모음 {f2sp}")
+        check(abs(f2b['ratio'][0] - 1.02 ** 100) < 1e-9 and abs(f2b['ratio'][1] - 1.02 ** 33) < 1e-9 and abs(f2b['ratio'][2] - 1.02 ** -67) < 1e-9 and abs(f2b['step'] - 1.02 ** 40) < 1e-5 and abs(f2b['base'] - 0.68) < 1e-6,
+              f"7부 틀 ②-가 (e): 한 단 값 = 그 땅 상한 기준 그대로 — Lv.800 땅은 Lv.700 땅의 1.02^100배(≈7.24), 733은 1.02^33배, 633은 1.02^-67배(예전 6부 땅 그대로), 800에서 1단은 Lv.800 한 레벨의 0.68배 · 단마다 ×1.02 {f2b['ratio']} {f2b['step']} {f2b['base']}")
+        f2hk = f2b['hud']
+        check(f2hk['733:733:40'].startswith('만렙 · 모음 2.5') and f2hk['766:766:40'].startswith('만렙 · 모음 2.5') and f2hk['800:800:40'].startswith('경지 40단 · ') and f2hk['733:800:40'].startswith('경지 40단 · ') and f2hk['800:800:100'].startswith('경지 100단 · 모음 2.5') and f2hk['700:700:40'].startswith('경지 40단 · '),
+              f"7부 틀 ②-가 (e): 경험치 막대 — 7부 중간 땅(733·766)은 「만렙 · 모음」, 800에 닿으면 「경지 n단」 막대 {f2hk}")
+        check(f2b['lq'] == [True, False, True, False, False, True, True] and f2b['lq2'] == 0,
+              f"7부 틀 ②-가 (e): 레벨 퀘스트는 경지 1단 = 레벨 문 1개 — Lv.700 + 경지 38단이면 「레벨 738」을 지나고 37단은 못 지나며, 실제 레벨이 더 높으면 그 레벨, Lv.700 아래는 경지가 없어 못 지나고, 아직 안 간 땅의 퀘스트는 안 지남 {f2b['lq']} {f2b['lq2']}")
+        check('모음' in f2b['msg'] and '733' in f2b['msg'] and 'Lv.800' in f2b['msg'] and '경지로 쌓여요' in f2b['msg'] and '모두 경지로' not in f2b['msg'] and '모두 경지로' in f2b['msg800'],
+              f"7부 틀 ②-가 (e): 초월 화면 글 — 7부 중간 땅은 「모음에 쌓아 둬요 · Lv.800에 닿으면 다시 경지로」, Lv.800에서는 「모두 경지로 쌓여요」 {f2b['msg']} / {f2b['msg800']}")
+        await ctxF2b.close()
+        fakeF2a.unlink()
+        # (f) 스위치: 6부를 먼저 낼 때(PART7_AFTER6 true) · 7부 땅이 들어올 때(LAND_END 줄) · 둘 다
+        F2A_SW = r"""(save) => { const G = window.__game, S = G.S, o = {}; G.quiet = true;
+          o.c = [G.PART7_AFTER6, G.STORY_SV, Object.keys(G.SV_END).join(), G.SV_END[10] === undefined ? null : G.SV_END[10] === G.PART6_END, G.SAVE_BUILD_, G.PART6_ONLY_JIN, typeof G.JIN_LAST[13], G.ENDLESS_W, G.defaultState().quest.sv, G.defaultState().saveBuild];
+          const mk = (sv, main, myth) => { const r = JSON.parse(JSON.stringify(save)); r.world = 10; r.quest.sv = sv; r.quest.main = main; r.quest.myth = myth; return G.mergeState(r).quest; };
+          const L = G.MAIN_Q.length; const a = mk(11, L, 4), b = mk(10, L + 3, 0), c = mk(10, L, 0), d = mk(9, G.PART5_END + 5, 0);
+          o.m = [[a.sv, a.main, a.myth], [b.sv, b.main, b.myth], [c.sv, c.main, c.myth], [d.sv, d.main, d.myth]];
+          return o; }"""
+        landsNewF2 = '[SUMI_W + 3]:PART6_END, 14:PART6_END, 15:PART6_END, 16:PART6_END};'
+        swCasesF2 = {   # 6부를 먼저 낼 때(스위치 true) · 7부 땅이 들어올 때(LAND_END에 줄 — 한 번에 내는 쪽) · 둘 다
+            'a6': html.replace(swOldF2, 'const PART7_AFTER6 = true;'),
+            'lands': html.replace(landOldF2, landsNewF2),
+            'both': html.replace(swOldF2, 'const PART7_AFTER6 = true;').replace(landOldF2, landsNewF2),
+        }
+        f2sw = {}
+        for key, src in swCasesF2.items():
+            path = OUT / f'_f2a_{key}.html'
+            path.write_text(src, encoding='utf-8')
+            ctxF2s = await browser.new_context(viewport={'width': 390, 'height': 844})
+            pgF2s = await ctxF2s.new_page()
+            watch(pgF2s, errors, f'틀②가 스위치 {key} ')
+            urlF2s = path.as_uri() + '?simtest'
+            await pgF2s.goto(urlF2s); await pgF2s.evaluate("() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} Storage.prototype.setItem = function(){}; }"); await pgF2s.goto(urlF2s); await pgF2s.wait_for_timeout(800)
+            f2sw[key] = await pgF2s.evaluate(F2A_SW, saveF2)
+            await ctxF2s.close()
+            path.unlink()
+        # 값 순서: [스위치, 이야기 판, 판 끝 표 키, SV_END[10]이 6부 끝인가, 저장 판, 눈벌 진 임시 분기, JIN_LAST[13], 끝없는 신화 땅, 새 저장 판 번호, 새 저장 saveBuild]
+        # 저장 읽기: 판 11 / 판 10(이야기 수 위로 3) / 판 10(이야기 끝) / 판 9(5부 끝 + 5)
+        check(f2sw['a6']['c'] == [True, 11, '5,6,7,8,9,10', True, 7, True, 'function', 13, 11, 7] and f2sw['a6']['m'] == [[11, 407, 4], [11, 407, 3], [11, 407, 0], [11, 347, 5]],
+              f"7부 틀 ②-가 (f): 6부를 먼저 낼 때(스위치 true) — 이야기 판 11 · 판 끝 표에 10(= 6부 끝 407) · 저장 판 7 · 눈벌 진 임시 분기 그대로 · 판 11 저장은 그대로 받고, 판 10 저장은 6부 끝 뒤 넘긴 만큼을 횟수로 옮겨 11판으로 {f2sw['a6']['c']} {f2sw['a6']['m']}")
+        check(f2sw['lands']['c'] == [False, 10, '5,6,7,8,9', None, 6, False, 'undefined', 16, 10, 6] and f2sw['lands']['m'] == [[1, 407, 4], [10, 410, 0], [10, 407, 0], [10, 347, 5]],
+              f"7부 틀 ②-가 (f): 한 번에 낼 때(스위치 false + 7부 땅 줄) — 끝없는 신화 땅이 저절로 16 · 눈벌 진 임시 분기 꺼짐(JIN_LAST[13] 없음 → 기다림개에 들어서면 열림) · 이야기 판 10 · 저장 판 6 그대로(판 11 저장은 받지 않음) {f2sw['lands']['c']} {f2sw['lands']['m']}")
+        check(f2sw['both']['c'] == [True, 11, '5,6,7,8,9,10', True, 7, True, 'function', 16, 11, 7],
+              f"7부 틀 ②-가 (f): 6부를 먼저 낸 뒤 7부 땅이 들어와도 눈벌 진 임시 분기는 켜진 채(이미 연 진이 안 닫힘) · 끝없는 신화 땅 16 {f2sw['both']['c']}")
 
         # 6부 버들골(2026-11-29): 첫 땅(세계 11 · 91~95장 · 이야기 23개)을 「넣기」까지 — 수치는 설계서 [후보] 그대로(튜닝 아님). 건너기·사냥터·레이드·이야기·보상·연출이 막히지 않는지 본다
         #   ① 연출 열쇠(cutCheck 91~)와 연출 수 ② 이야기 23개가 단계·레벨 문에 안 막힘(진짜 보스·레이드 싸움) ③ 건너기·1단계 몬스터·잡몹 표(tkHas) ④ 레이드 셋 + 입문 레이드
