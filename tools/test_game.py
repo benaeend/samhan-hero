@@ -7465,6 +7465,11 @@ async def main():
         await pp.wait_for_timeout(500)
         SIMD = ROOT / 'docs' / 'patch-sea' / 'sim'
         p6i_saves = {f'{c}_{t}': json.loads((SIMD / f'save_{c}_{t}.json').read_text(encoding='utf-8')) for c, t in [('jagaek', 'ind3'), ('jagaek', 'p6a'), ('jagaek', 'p6b'), ('jagaek', 'p6c'), ('sulsa', 'p6a'), ('sulsa', 'p6c'), ('musa', 'p6c'), ('musa', 'end'), ('musa', 'q113')]}
+        # 시뮬 저장 p6a·p6b·p6c는 2026-11-30 여의주 바닥값을 넣은 뒤 다시 만들어서 이미 바닥값(390·414·438)과 챙긴 표(pf)가 들어 있다.
+        # 이 점검은 「바닥값 이전의, 여의주 운이 다른 저장」이 들어올 때를 보는 것이라, 예전 저장의 여의주 값으로 되돌리고 pf를 지운 사본으로 한다(저장을 또 새로 만들어도 안 깨지게).
+        for _k, _pearl in {'jagaek_p6a': 90, 'jagaek_p6b': 90, 'jagaek_p6c': 90, 'sulsa_p6a': 405, 'sulsa_p6c': 458, 'musa_p6c': 426}.items():
+            p6i_saves[_k]['myth']['pearl'] = _pearl
+            p6i_saves[_k]['quest'].pop('pf', None)
         P6I = r"""(saves) => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true; G.noInh = true; G.luck = 0.99;   // luck 0.99: 퀘스트 보상 운(기술 초기화·신화 보물)이 끼어들지 않게
           const clone = d => JSON.parse(JSON.stringify(d));
           const load = (d, o = {}) => { Object.assign(S, G.mergeState(clone(d))); S.name = '구슬용사'; if ('pearl' in o) S.myth.pearl = o.pearl; if (o.bag === 0) S.bag = []; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld(); G.hideModal && G.hideModal(); document.querySelector('#log').innerHTML = ''; };

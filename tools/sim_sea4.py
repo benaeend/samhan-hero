@@ -3,14 +3,15 @@
 사용: python3 tools/sim_sea4.py <직업: musa|jagaek|sulsa|doin|gungsa|changgaek> [최대 시간=40] [덮어쓰기 JSON] [출발점: end|sea1|sea2|sea3|ind1|ind2|ind3|p6a|p6b (기본 end)]
 - 출발점 end = docs/patch-sea/sim/save_<직업>_end.json(3부 끝) → 동해(46~52장)를 돌리고 save_<직업>_sea1.json 을 남긴다.
   sea1 → 남쪽 바다(53~59장) → save_<직업>_sea2.json, sea2 → 깊은 바다(60~67장) → save_<직업>_sea3.json(4부 끝, 5부 시뮬·바다 진 기준의 출발점).
-  ind3(수미산 끝 저장) → 6부 첫 땅 버들골(91~95장) → save_<직업>_p6a.json (2026-11-29).
-  p6a(버들골 끝 저장) → 6부 둘째 땅 독뫼산성(96~99장) → save_<직업>_p6b.json (2026-11-30, EXP_K[12] 0.0049로 맞춤 — 눈벌 한계 측정·진행의 출발점).
-  p6b(독뫼산성 끝 저장) → 6부 셋째 땅 눈벌(100~104장) → save_<직업>_p6c.json (2026-11-30, EXP_K[13] 0.0033으로 맞춤 — 눈벌 끝 저장은 6부 끝 = 7부 출발점, Lv.700).
+  ind3(수미산 끝 저장) → 6부 첫 땅 버들골(91~95장) → save_<직업>_p6a.json (2026-11-30, EXP_K[11] 0.0073으로 다시 맞춤 — 여의주 바닥값 뒤).
+  p6a(버들골 끝 저장) → 6부 둘째 땅 독뫼산성(96~99장) → save_<직업>_p6b.json (2026-11-30, EXP_K[12] 0.0042로 다시 맞춤(CONT[12].r은 0.45 그대로) — 여의주 바닥값 뒤. 눈벌 한계 측정·진행의 출발점).
+  p6b(독뫼산성 끝 저장) → 6부 셋째 땅 눈벌(100~104장) → save_<직업>_p6c.json (2026-11-30, EXP_K[13] 0.0028로 다시 맞춤 — 여의주 바닥값 뒤. 눈벌 끝 저장은 6부 끝 = 7부 출발점, Lv.700).
 - 덮어쓰기 예: '{"over":{"SEA2.e0":160,"EXP_K.6":0.03,"gateOff":true}}' — 빌드 없이 수치를 바꿔 본다(tools/test_game.py SIM의 opts). "nosave":true 면 저장을 남기지 않는다.
   "from":"<저장 파일>" 이면 그 저장에서 시작한다(「4부부터 시작」 캐릭터의 진행을 볼 때 — 저장은 남기지 않음).
 - "saveas":"<글자>" 면 끝 저장을 save_<직업>_<OUT>_<글자>.json 으로 남긴다("from"과 함께 써도) — 9-3(레벨 문 수련)을 켠 채 이어 돌릴 때. "nolg":true 면 9-3 새 요소를 시뮬에서 끈다.
 - 이야기가 끝난 저장의 「문 없이 2시간 한계」(다음 땅 세기 정하기, 땅 표가 아직 없을 때의 임시 방법 — 2026-11-30 버들골 p6a): '{"from":"docs/patch-sea/sim/save_<직업>_p6a.json","stopQ":99999,"nosave":true,"over":{"gateOff":true,"FIELD_LATE.k":1}}' ind3 로 2시간 돌려 끝 단계를 보고
   e = CONT[11].e0 + r×(단계−1)(독뫼산성은 p6a 저장으로 같은 명령 — `… ,"over":{"gateOff":true}}' p6a` 의 e = CONT[12].e0 + r×(단계−1)). gateOff는 반드시 over 안에(바깥에 두면 안 먹음), FIELD_LATE.k 1은 이야기를 마친 땅의 끝없는 신화 잡몹 덜기(체력 1/5)를 꺼서 한계가 부풀지 않게.
+- 6부 세 땅은 반드시 `ind3 → p6a → p6b` 순서로 앞 땅 저장을 새로 만든 뒤 이어서 돌린다(여의주 바닥값은 땅마다 첫 이야기 퀘스트를 받을 때 들어오므로, 옛 저장에서 이어 출발하면 앞 땅 값이 안 들어올 수 있다). 처음 재는 판은 `"nosave":true`로 저장을 안 남기고, 값을 정한 판만 저장을 남긴다.
 - 빌드된 index.html 을 쓴다(먼저 python3 tools/build.py). 40시간에 실제 2~3분, 코어 하나.
 """
 import asyncio
@@ -41,6 +42,11 @@ SIM = T.SIM.replace(ANCHOR,
     "    if (G.S.quest.main >= opts.stopQ && !G.raid) { G.S.gold += lgBank.g; G.S.gems += lgBank.e; lgBank.g = lgBank.e = 0; snaps.out = JSON.stringify(G.S); first.END = Math.round(t / 60); break; }\n"
     "    " + ANCHOR)
 assert SIM != T.SIM
+# 이야기를 마친 순간(stopQ)에는 다음 땅으로 건너지 않고 저장한다(2026-11-30). 예전 저장(p6a·p6b)은 다음 땅이 아직 없어서 건너기가 막혀 「이야기 끝 · 아직 안 건넘」 모양으로 남았는데,
+# 6부 세 땅이 다 들어간 지금은 시뮬이 같은 2초 안에 바로 건너 버려서 「건넌 뒤」 모양(세계 +1, 1단계)으로 남는다 → 시험(건너기 카드·옛 저장)이 기대하는 예전 모양을 지키려고 막는다.
+CROSS = "if (G.crossReady()) G.doCross();"
+assert CROSS in SIM
+SIM = SIM.replace(CROSS, "if (G.crossReady() && !(G.S.quest.main >= opts.stopQ && G.S.world + 1 > opts.seaW)) G.doCross();")
 
 
 async def main():
