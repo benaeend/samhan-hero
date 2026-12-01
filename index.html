@@ -1730,6 +1730,7 @@ const GRADES = [
   {name:'태초', color:'#7af0e8'},   // 두 번 깨운 전설 장비(태초 각성). 장신구·소환은 0~4
   {name:'유물', color:'#3fbf9a'},   // 4부 바다 최종 등급(물속에서 건진 청동 빛). 장비 번호 20~23
   {name:'영물', color:'#f1d6a6'},   // 5부 천축 최종 등급(연보랏빛 도는 금). 장비 번호 24~27
+  {name:'신물', color:'#d4e2ff'},   // 7부 최종 등급(흰 무명빛에 푸른 기 — 영물의 따뜻한 금빛·태초의 짙은 옥빛과 구별). 장비 번호 28~31. 지금은 7부 땅이 없어 아무 데서도 안 나옴(7부 틀 ②-나)
 ];
 const GRADE_P = [0.64, 0.26, 0.085, 0.013, 0.002];
 const TIER_P = [0.55, 0.28, 0.13, 0.04];
@@ -1792,10 +1793,12 @@ const CLASSES = {
 const CLASS_ORDER = ['musa', 'jagaek', 'sulsa', 'doin', 'gungsa', 'changgaek', 'gwon'];
 const CLASS_NEW = ['gungsa', 'changgaek', 'gwon'];   // 새 직업: 새 캐릭터로는 누구나 만들 수 있고, [직업 바꾸기]로는 그 직업 캐릭터를 만든 적이 있는 계정만(clsOpened)
 const CLASS_ALL = Object.keys(CLASSES);
-const W_PRE = ['나무', '무쇠', '청동', '백은', '신령', '용궁', '수미'];
-const A_PRE = ['삼베', '무명', '비단', '금실', '신령', '용궁', '수미'];
-const H_PRE = ['가죽', '무쇠', '청동', '백은', '신령', '용궁', '수미'];   // 투구
-const B_PRE = ['짚', '가죽', '비단', '백은', '신령', '용궁', '수미'];     // 신발
+// 7부 틀 ②-나: 새 장비 등급 「신물」(장비 번호 28~31)의 머리말 「귀향」. 「무명」은 방어구 머리말(A_PRE 둘째 칸)에 이미 있어 못 쓴다
+const NEW_PRE = '귀향';
+const W_PRE = ['나무', '무쇠', '청동', '백은', '신령', '용궁', '수미', NEW_PRE];
+const A_PRE = ['삼베', '무명', '비단', '금실', '신령', '용궁', '수미', NEW_PRE];
+const H_PRE = ['가죽', '무쇠', '청동', '백은', '신령', '용궁', '수미', NEW_PRE];   // 투구
+const B_PRE = ['짚', '가죽', '비단', '백은', '신령', '용궁', '수미', NEW_PRE];     // 신발
 const cls = () => CLASSES[S.cls] || CLASSES.musa;
 const GEAR = {
   weapon:{label:'무기', stat:'공격력', icon:'sword'},
@@ -1806,14 +1809,23 @@ const GEAR = {
   boots:{label:'신발', noun:'신발', stat:'장비 힘', fx:'공격·이동 속도 · 받는 피해 감소', icon:'boots', sea:true},
 };
 const NEW_SLOTS = ['helm', 'shoulder', 'boots'], ALL_SLOTS = ['weapon', 'armor', 'helm', 'shoulder', 'boots'];
-const GEAR_N = 28;   // 장비 번호: 0~19 일반~전설(소환·합성) · 20~23 유물 I~IV(4부 수문장·레이드·진에서만) · 24~27 영물(5부)
+/* ===== 7부 틀 ②-나(2026-12-01, 설계서 C-1): 새 장비 등급 「신물」 — 장비 번호 28~31(I~IV), 머리말 「귀향」(예: 신물 · 귀향 검 I) =====
+   7부 땅(세계 14~, NEW_GRADE_W)이 아직 없어서 newGradeOpen()이 늘 거짓 → 드롭·올림 제작·5차 재련 계승·새 재료가 아무 데서도 안 열리고 지금 게임은 그대로.
+   시험은 __game.newGradeForce로 연다. 한 단계 배율 NEW_GRADE_STEP은 걸음 4(측정)에서 한 줄로 바꾼다 — 처음 값 ×1.35 [후보](유물·영물은 ×1.12, 전설까지는 ×1.35).
+   깃든 짐승은 새 등급에 없다. 다만 「영물을 낌」을 S.equip >= 24로 읽는 곳은 28~31도 참이라, 그 칸에 영물이 남아 있는 동안은 짐승 효과가 이어진다(spBeast) */
+const GEAR_N = 32;   // 장비 번호: 0~19 일반~전설(소환·합성) · 20~23 유물 I~IV(4부 수문장·레이드·진에서만) · 24~27 영물(5부) · 28~31 신물(7부, 아직 안 나옴)
+const NEW_GRADE_W = 14, NEW_GRADE_I = 28;   // 7부 첫 땅(기다림개)의 세계 번호 · 신물 I의 장비 번호
+const NEW_GRADE_STEP = 1.35;   // 신물은 한 단계마다 ×1.35 [후보 — 걸음 4에서 한 줄로 바꿈]
+const newGradeOpen = () => S.world >= NEW_GRADE_W || !!(window.__game && window.__game.newGradeForce);
+const isSpiritIt = i => i >= 24 && i < NEW_GRADE_I;   // 영물 장비 번호(깃든 짐승이 붙는 것) — 신물(28~)은 짐승이 없다
 const SLOT_PRE = {weapon:W_PRE, armor:A_PRE, helm:H_PRE, shoulder:H_PRE, boots:B_PRE};
 const slotName = slot => slot === 'weapon' ? cls().weapon : slot === 'armor' ? cls().armor : GEAR[slot].noun;
-const itemG = i => i < 0 ? -1 : i >= 24 ? 8 : i >= 20 ? 7 : Math.floor(i / 4);   // 장비 번호 → GRADES 번호(유물 7·영물 8, 신화·태초 각성 5·6은 gearG에서)
-const topTier = i => i === 19 || i === 23 || i >= GEAR_N - 1;   // 합성으로 더 못 올라가는 자리(전설 IV → 유물, 유물 IV → 영물은 합성이 아니라 얻어야 함)
+const itemG = i => i < 0 ? -1 : i >= NEW_GRADE_I ? 9 : i >= 24 ? 8 : i >= 20 ? 7 : Math.floor(i / 4);   // 장비 번호 → GRADES 번호(유물 7·영물 8·신물 9, 신화·태초 각성 5·6은 gearG에서)
+const topTier = i => i === 19 || i === 23 || i === NEW_GRADE_I - 1 || i >= GEAR_N - 1;   // 합성으로 더 못 올라가는 자리(전설 IV → 유물, 유물 IV → 영물, 영물 IV → 신물은 합성이 아니라 얻거나 올려야 함)
 const gearName = (slot, i) => SLOT_PRE[slot][Math.floor(i / 4)] + ' ' + slotName(slot) + ' ' + ROMAN[i % 4];
 const RELIC_STEP = 1.12;   // 유물·영물은 한 단계마다 ×1.12(전설까지는 ×1.35) — 유물 IV = 전설 IV의 1.57배, 영물 IV 2.48배(출발점)
-const gearEquipPct = i => i >= 20 ? Math.round(10 * Math.pow(1.35, 19) * Math.pow(RELIC_STEP, i - 19)) : Math.round(10 * Math.pow(1.35, i));
+const gearEquipPct = i => i >= NEW_GRADE_I ? Math.round(10 * Math.pow(1.35, 19) * Math.pow(RELIC_STEP, NEW_GRADE_I - 20) * Math.pow(NEW_GRADE_STEP, i - (NEW_GRADE_I - 1)))   // 신물: 영물 IV(27) 값에서 한 단계마다 ×NEW_GRADE_STEP
+  : i >= 20 ? Math.round(10 * Math.pow(1.35, 19) * Math.pow(RELIC_STEP, i - 19)) : Math.round(10 * Math.pow(1.35, i));
 const gearOwnPct = i => Math.max(1, Math.round(gearEquipPct(i) / 5));
 
 /* ================= 물의 신화 4단계: 새 장비 칸(투구·어깨·신발) · 유물 등급 틀 · 호박석 세공 =================
@@ -1944,6 +1956,7 @@ function spBeast(slot){
   const st = spSt(), P = st.pool[slot], e = st.eq[slot];
   if (e >= 0 && P[e] > 0) return e;
   let bi = -1; for (let b = 0; b < 5; b++) if (P[b] > 0 && (bi < 0 || P[b] > P[bi])) bi = b;
+  if (bi < 0 && S.equip[slot] >= NEW_GRADE_I) return -1;   // 신물을 끼고 그 칸에 영물이 하나도 없으면 짐승이 없다(없으면 빈 칸이 저절로 코끼리가 됨). 영물이 남아 있는 동안은 그 짐승 효과가 이어진다
   return bi < 0 ? 0 : bi;
 }
 // 지금 짐승별 칸 수와 켜진 효과
@@ -1970,9 +1983,22 @@ function spMerge(slot, removeN, addN){
   for (const b of order){ const t = Math.min(P[b], left); if (t > 0){ P[b] -= t; left -= t; if (first < 0) first = b; } if (!left) break; }
   if (first >= 0) P[first] += addN;
 }
+// 7부 틀 ②-나: 7부 땅(newGradeOpen)의 수문장·레이드·곳간 — 평소 영물 I~II(깃든 짐승 무작위), 가끔 신물 I(그 가운데 25%는 II). 5부 틀(SPIRIT_GEAR)과 같은 꼴·같은 확률 [후보].
+// 7부 땅이 없어 newGradeOpen()이 늘 거짓이라 아직 아무 데서도 안 나온다(걸음 6~8에서 땅이 들어오면 저절로 켜짐 — 시험은 __game.newGradeForce · 운은 __game.newLuck)
+const NEW_GEAR_DROP = {gate:{new:0.06, up:0.25}, raid:{new:0.15, up:0.25}, vault:{new:0.25, up:0.25}};
+function newGearDrop(src){
+  const D = NEW_GEAR_DROP[src] || NEW_GEAR_DROP.raid, G = window.__game, slot = ALL_SLOTS[(Math.random() * ALL_SLOTS.length) | 0], luck = G && G.newLuck || 1;
+  if (Math.random() < D.new * luck){
+    const it = NEW_GRADE_I + (Math.random() < D.up ? 1 : 0);
+    return {slot, it, isNew:giveItem(slot, it)};
+  }
+  const it = 24 + ((Math.random() * 2) | 0), r = spGive(slot, it);
+  return {slot, it, isNew:r.isNew, beast:r.beast};
+}
 // 5부 수문장 gate · 레이드 raid(·다른 갈래가 붙이는 tower · vault)에서 부른다. 돌려주는 값 {slot, it, isNew, beast(영물이면 0~4)}
 function spiritGearDrop(src){
   const D = SPIRIT_GEAR[src] || SPIRIT_GEAR.raid; if (!spiritOpen()) return null;
+  if (newGradeOpen()) return newGearDrop(src);
   const slot = ALL_SLOTS[(Math.random() * ALL_SLOTS.length) | 0], luck = window.__game && window.__game.spiritLuck || 1;
   if (Math.random() < D.spirit * luck){
     const it = 24 + (Math.random() < 0.25 ? 1 : 0), r = spGive(slot, it);
@@ -2930,7 +2956,8 @@ const REFINE_LATE = 0.75, LATE_COL = 1.5;
 const lateCol = () => S.world >= 3 ? LATE_COL : 1;
 const refineEff = (slot, lv) => { const r = S.refine[slot]; lv = lv == null ? r.lv : lv; return r.t ? (r.base || 0) + (refinePct(lv) - refinePct(REFINE_INHERIT)) * REFINE_LATE : refinePct(lv); };   // 계승된 몫은 그대로, 2부부터 새로 오르는 몫만 ×REFINE_LATE
 // 계승 차수: 부상 1차 · 곤륜 2차((48) 사용자 요청: 넘어갈 때마다 계승). 그때까지의 재련 효과(refineEff)를 base로 굳히고 +15부터 다시 벼린다(손해 없음)
-const refineGen = () => S.world >= 8 ? 4 : seaOpen() ? 3 : Math.max(0, Math.min(2, S.world - 2));   // 물의 신화: 바다 3차(무기·방어구만 — 새 세 칸은 +0에서 시작) · 천축 4차(다섯 칸 모두)
+const REFINE_GEN_MAX = 5;   // 재련 계승 차수의 끝(부상 1 · 곤륜 2 · 바다 3 · 천축 4 · 7부 5) — 저장을 불러올 때 이보다 큰 값은 잘라 낸다(예전엔 4로 잘라, 5차 계승한 칸이 접속마다 4차로 돌아가 다시 계승을 물었을 것)
+const refineGen = () => newGradeOpen() ? 5 : S.world >= 8 ? 4 : seaOpen() ? 3 : Math.max(0, Math.min(2, S.world - 2));   // 물의 신화: 바다 3차(무기·방어구만 — 새 세 칸은 +0에서 시작) · 천축 4차(다섯 칸 모두) · 7부 5차(다섯 칸 모두, 7부 틀 ②-나 — 지금은 7부 땅이 없어 안 열림)
 function refineInherit(){
   let n = 0; const tg = refineGen();
   for (const k of (tg >= 4 ? ALL_SLOTS : ['weapon', 'armor'])){ const r = S.refine[k]; if ((r.t || 0) >= tg) continue; r.base = refineEff(k); r.lv = REFINE_INHERIT; r.drops = 0; r.t = tg; r.sp = {g:0, gm:0, du:0}; n++; }   // sp: 이 차수에 쓴 재화(굳힌 몫에 쓴 것은 더 세지 않는다)
@@ -2940,7 +2967,7 @@ function refineInherit(){
 const refineGold = lv => 500 * Math.pow(1.2, lv);
 const refineGems = lv => 2 + Math.floor(lv / 4);   // 보호를 켰을 때만 이 보석의 두 배
 // 쇳가루(재련 재화): 남는 장비를 갈아서 얻는다. 재련 한 번에 쇳가루가 든다
-const DUST_G = [2, 4, 8, 16, 32, 64, 128];   // 끝 둘은 유물·영물
+const DUST_G = [2, 4, 8, 16, 32, 64, 128, 256];   // 끝 셋은 유물·영물·신물
 const refineDust = lv => 1 + Math.floor(lv / 4);
 const dustOf = it => DUST_G[Math.floor(it / 4)] * (1 + it % 4);
 function grindGear(slot, maxGrade){   // 끼고 있는 것 하나와 조합 공방에 드는 장비는 남기고, maxGrade 등급까지 남는 장비를 모두 간다
@@ -3171,16 +3198,18 @@ const ACC_GRADE_P = [0.55, 0.28, 0.12, 0.04, 0.01], ACC_DUP_GEMS = 50;
    조합식 = 이전 단계 + 그 세계 재료 + 같은 칸 장비(무기·갑옷) 또는 보석(노리개). 진행할수록 다음 조합식이 열린다.
    각인은 칸마다 셋 중 하나. 직업에 맞는 '최적 각인'이면 1.5배, 세 칸이 모두 최적이면 '조화'.
    보스·레이드 세기는 이 아이템을 제때 만든다고 보고 맞춰 두었다(없으면 능력치를 훨씬 오래 올려야 한다). */
+const NEW_MAT_NAME = '포구 소금';   // 7부 재료 이름(임시, 구상안 후보) — 이름 문자열은 여기 한 곳에만. 화면 글은 MATS[5].name을 쓴다
 const MATS = [
   {k:'m0', name:'요괴 정수', color:'#7fdc6a'},
   {k:'m1', name:'망자의 넋', color:'#ff8a7a'},
   {k:'m2', name:'하늘 조각', color:'#9fe7ff'},
   {k:'m3', name:'용궁 진주', color:'#e6f4ff'},   // 4부 바다(물의 신화 4단계: 곤륜까지의 재료는 대장장이가 1:1로 바꿔 준다)
   {k:'m4', name:'천축 향목', color:'#d9a05b'},   // 5부 천축(물의 신화 9-25: 바다까지의 재료는 대장장이가 1:1로 바꿔 준다)
+  {k:'m5', name:NEW_MAT_NAME, color:'#cfe0f0'},   // 7부(7부 틀 ②-나: 이름은 임시 — 글 담당이 나중에 NEW_MAT_NAME 한 줄만 바꾸면 됨. 천축 향목까지의 재료는 대장장이가 1:1로 바꿔 준다)
 ];
-// 지금 땅의 재료 번호: 이승 0·저승 1·천계~곤륜 2·바다 3·천축 4. matShown: 화면에 보일 재료(아직 못 간 땅 것은 숨김)
-const matW = (w = S.world) => w >= 8 ? 4 : w >= 5 || (w === S.world && seaOpen()) ? 3 : Math.min(2, w);
-const matShown = () => MATS.filter((m, i) => i <= 2 || (i === 3 && seaOpen()) || (i === 4 && S.world >= 8) || (S.mat[m.k] || 0) > 0);
+// 지금 땅의 재료 번호: 이승 0·저승 1·천계~곤륜 2·바다 3·천축(5·6부) 4·7부 5. matShown: 화면에 보일 재료(아직 못 간 땅 것은 숨김)
+const matW = (w = S.world) => w >= NEW_GRADE_W || (w === S.world && newGradeOpen()) ? 5 : w >= 8 ? 4 : w >= 5 || (w === S.world && seaOpen()) ? 3 : Math.min(2, w);
+const matShown = () => MATS.filter((m, i) => i <= 2 || (i === 3 && seaOpen()) || (i === 4 && S.world >= 8) || (i === 5 && newGradeOpen()) || (S.mat[m.k] || 0) > 0);
 const MAT_DROP = {boss:2, gate:4, raid:6, raidFirst:10, tb:10, mob:0.008};   // (48) 사용자 요청 '수급처가 너무 빡빡': 예전 1·3·4·6·8·0.5% → 2·6·8·15·1.2% → (물의 신화, 새 등급 전에 한 번 조임) 2·4·6·10·0.8%. 처음 한 번 받는 것(raidFirst)은 그대로
 // (48) 새 수급처: 허수아비 등급별·백귀야행 n마리마다·1일 보스(참가/승리)·강림·보물 동굴·오늘의 할 일 모두·급보·탑 층마다
 const MAT_SRC = {dummy:[0, 2, 4, 6, 9, 12], paradePer:8, dbJoin:5, dbWin:10, gr:12, vault:6, dall:10, evt:3, tower:1, shop:10};
@@ -3316,6 +3345,26 @@ function gainMat(n, quiet){
   if (!quiet) addLog(`${MATS[matW()].name} +${n}`, 'gain');
   return n;
 }
+/* ===== 신물 올림 제작(7부 틀 ②-나, 설계서 C-1 ③): 대장장이에게 「영물 IV 1개 + 7부 재료 + 보석」을 맡기면 그 칸의 「신물 I」. 드롭 운이 나쁜 사람의 바닥.
+   7부 땅이 열려야(newGradeOpen) 한다 — 지금은 늘 닫힘. 값은 [후보]: 재료는 5부 조합식(1,800~4,500)의 낮은 쪽, 보석은 7부 보석 수입이 6부보다 약 +40%라 그만큼을 되가져가는 크기(다섯 칸 합 약 400만)
+   — 걸음 4·9에서 7부 보석 수입을 재어 한 줄로 바꾼다. 깃든 짐승: 쓴 영물 IV의 짐승은 spFixAll(refreshStats)이 알아서 덜어 낸다(낀 짐승은 마지막에) */
+const NEW_CRAFT = {mat:2000, gems:800000};
+function newCraftNeed(slot){
+  const from = NEW_GRADE_I - 1, o = {open:newGradeOpen(), from, to:NEW_GRADE_I, mat:NEW_CRAFT.mat, gems:NEW_CRAFT.gems, haveGear:Math.max(0, S.gear[slot].count[from]), haveMat:Math.floor(S.mat.m5 || 0), haveGems:Math.floor(S.gems)};
+  o.ok = o.open && o.haveGear >= 1 && o.haveMat >= o.mat && o.haveGems >= o.gems;
+  return o;
+}
+function newCraft(slot){
+  if (!ALL_SLOTS.includes(slot)) return false;
+  const n = newCraftNeed(slot); if (!n.ok) return false;
+  S.gear[slot].count[n.from]--; S.mat.m5 -= n.mat; S.gems -= n.gems;
+  const isNew = giveItem(slot, n.to);
+  refreshStats(); saveLocal(); ev('craft');
+  return {it:n.to, isNew};
+}
+const newCraftTxt = slot => { const n = newCraftNeed(slot), c = (a, b) => `<span style="color:${a >= b ? 'var(--good,#8ff0a0)' : '#ff8a7a'}">${fmt(a)}/${fmt(b)}</span>`;
+  return `대장장이에게 <b>${gearName(slot, n.from)}</b> 1개와 <b>${MATS[5].name}</b>, 보석을 맡기면 <b style="color:${GRADES[9].color}">${gearName(slot, n.to)}</b>(${GRADES[9].name})로 올려 줘요. 필요: ${gearName(slot, n.from)} ${c(n.haveGear, 1)} · ${MATS[5].name} ${c(n.haveMat, n.mat)} · 보석 ${c(n.haveGems, n.gems)}`; };
+const newGradeNote = () => `<p class="small">${GRADES[9].name} 장비는 7부 땅의 수문장·레이드·진에서 나오거나, 대장장이에게 영물 IV를 올려서 얻어요(소환·합성으로는 안 나와요). ${GRADES[9].name}끼리는 4개를 합성할 수 있어요. 깃든 짐승은 없고, 그 칸에 영물이 남아 있는 동안은 짐승 효과가 그대로 이어져요.</p>`;
 const craftReady = () => CRAFT_SLOTS.some(c => craftNeed(c.k).ok);
 // 조합 아이템을 제때 만든다고 보고 몬스터를 그만큼 단단하게(세계·단계별 기대 단계)
 function craftExpT(w, s){
@@ -5991,7 +6040,7 @@ function mergeState(d){
   out.look = cleanLook(d.look);
   for (const k of ALL_SLOTS){
     const r = (d.refine && d.refine[k]) || {};
-    out.refine[k] = {lv:Math.min(REFINE_MAX, Math.max(0, Math.floor(+r.lv) || 0)), drops:Math.min(2, Math.max(0, Math.floor(+r.drops) || 0)), t:r.t ? Math.max(1, Math.min(4, Math.floor(+r.t) || 1)) : 0, base:Math.max(0, +r.base || 0)};
+    out.refine[k] = {lv:Math.min(REFINE_MAX, Math.max(0, Math.floor(+r.lv) || 0)), drops:Math.min(2, Math.max(0, Math.floor(+r.drops) || 0)), t:r.t ? Math.max(1, Math.min(REFINE_GEN_MAX, Math.floor(+r.t) || 1)) : 0, base:Math.max(0, +r.base || 0)};
     if (r.sp && typeof r.sp === 'object'){ const n = v => Math.max(0, +v || 0); out.refine[k].sp = {g:n(r.sp.g), gm:n(r.sp.gm), du:n(r.sp.du)}; if (r.sp.est) out.refine[k].sp.est = 1; }   // 이 칸 재련에 쓴 재화(없으면 refSp가 어림해 채운다)
   }
   // 직업 바꾸기 제한(물의 신화 5-1단계): 이번 주에 바꾼 횟수 · 가장 높았던 재련 단계 · 예전 저장에는 바뀐 규칙을 까치가 한 번 알림(clsNote)
@@ -6017,6 +6066,7 @@ function mergeState(d){
   // 그렇게 되돌아간 저장은 세계로 되찾는다: 부상에 있으면 적어도 건너기 퀘스트(CROSS_Q), 곤륜이면 CROSS_Q4까지는 한 것
   out.quest.sv = q && Number.isInteger(q.sv) && q.sv >= 2 && q.sv <= STORY_SV ? q.sv : 1;   // (7부 틀 ②-가) 예전엔 [2~10].includes — 판 번호가 늘어도(PART7_AFTER6) 목록을 안 고치게 범위로 바꿈. 2~STORY_SV 정수만 받는 것은 같다
   out.quest.myth = Math.max(0, Math.floor(+out.quest.myth) || 0);   // 끝없는 신화 깬 횟수(예전 저장엔 없음 → 0)
+  out.mat.m5 = Math.max(0, +out.mat.m5 || 0);   // 7부 재료(7부 틀 ②-나, 예전 저장엔 없음 → 0). 장비 칸 수(GEAR_N)는 위에서 저절로 32칸이 된다
   out.quest.mythN = Math.max(0, Math.min(99999, Math.floor(+out.quest.mythN) || 0));   // 끝없는 신화 목표 단계(7부 틀 ②-가, 예전 저장엔 없음 → 0 = 아직 안 정함: 처음 볼 때 그때의 최고 단계 + 2)
   if ('pf' in out.quest) out.quest.pf = Math.max(0, Math.min(20000, Math.floor(+out.quest.pf) || 0));   // 여의주 바닥값을 이미 챙긴 가장 큰 값(6부에서만 생김, 이상한 값은 0)
   if (out.quest.sv >= 5 && out.quest.sv < STORY_SV) svEndMove(out.quest);   // 5판(3부까지) 저장 → 6판(4부가 이어짐): 3부 뒤 '끝없는 신화'를 하던 사람은 4부 첫 퀘스트(46장)로 — migrateStory와 같은 일을 불러올 때 먼저(시뮬·미리 보기도 같게)
@@ -7066,7 +7116,7 @@ function mergeOne(slot, i, keepFor){
   if (!sets) return 0;
   const G = S.gear[slot];
   G.count[i] -= sets * 4; G.count[i + 1] += sets; G.seen[i + 1] = true;
-  if (i >= 24) spMerge(slot, sets * 4, sets);   // 영물끼리 합성하면 깃든 짐승이 이어진다
+  if (isSpiritIt(i)) spMerge(slot, sets * 4, sets);   // 영물끼리 합성하면 깃든 짐승이 이어진다(신물 28~31은 짐승이 없어 안 건드림)
   return sets;
 }
 function mergeAll(slot){
@@ -9984,7 +10034,7 @@ const TOWER_MILE = {50:{av:'w_cloud'}, 100:{mount:'unryong'}, 150:{av:'w_phoenix
 function towerRewardText(f){
   const o = [`보석 ${20 + f}`, `쇳가루 ${5 + Math.floor(f / 5)}`];
   if (f % 5 === 0) o.push('신화 조각 2');
-  if (f % 10 === 0){ const it = towerGearIt(f), sl = towerGearSlot(f); o.push(`${GRADES[itemG(it)].name} ${SLOT_NAME_T[sl]} ${ROMAN[it % 4]}${it >= 24 ? '(깃든 짐승 무작위)' : ''}`); }
+  if (f % 10 === 0){ const it = towerGearIt(f), sl = towerGearSlot(f); o.push(`${GRADES[itemG(it)].name} ${SLOT_NAME_T[sl]} ${ROMAN[it % 4]}${isSpiritIt(it) ? '(깃든 짐승 무작위)' : ''}`); }
   if (f > TOWER.base && f % 10 === 5) o.push('호박석 1');
   if (f > TOWER.max && f % 10 === 0) o.push(`초월의 조각 ${towerShard(f)}`);
   const M = TOWER_MILE[f];
@@ -10024,7 +10074,7 @@ function finishTower(R){
     if (f % 5 === 0){ S.mythShard += 3; out.push('신화 조각 3'); }
     if (f % 10 === 0){
       const it = towerGearIt(f), sl = towerGearSlot(f);
-      if (it >= 24){ const r = spGive(sl, it); out.push(`${GRADES[itemG(it)].name} ${gearName(sl, it)} · 깃든 짐승 ${SPIRITS[r.beast].name}${r.isNew ? ' (새 장비)' : ''}`); }   // 401층부터는 영물(깃든 짐승은 무작위)
+      if (isSpiritIt(it)){ const r = spGive(sl, it); out.push(`${GRADES[itemG(it)].name} ${gearName(sl, it)} · 깃든 짐승 ${SPIRITS[r.beast].name}${r.isNew ? ' (새 장비)' : ''}`); }   // 401층부터는 영물(깃든 짐승은 무작위)
       else { const nw = giveItem(sl, it); out.push(`${GRADES[itemG(it)].name} ${gearName(sl, it)}${nw ? ' (새 장비)' : ''}`); }
     }
     if (towerShard(f)){ gainTrans(towerShard(f), true); out.push(`초월의 조각 ${towerShard(f)}`); }
@@ -13685,7 +13735,7 @@ const gearG = slot => { const it = S.equip[slot]; if (it >= 20) return itemG(it)
 /* ===== 장비 공명·세트(2026-11 (42), 사용자 요청: 기본 무기·갑옷의 역할이 너무 작다 — 좋은 무기·갑옷을 껴야 다른 것들이 제 힘을 낸다) =====
    ① 공명 gearRes: 낀 무기·갑옷 등급(일반~태초, 신화·태초 각성 포함)의 평균으로 장신구·치장·변신·탈것(능력·모음)·아바타 도감 효과에 곱한다. 전설 = 1배, 영웅 0.93, 신화 각성 1.1, 태초 1.2
    ② 세트 SETS: 무기·갑옷 등급 + 아바타(입은 것)·탈것·변신·넋(가진 것 — 2026-11-17 세트 도감화)·장신구·천공의 탑 층을 함께 갖추면 단계 값(SE) 효과. 무기·갑옷 둘 다 맞아야 켜진다 */
-const RES_G = [0.75, 0.8, 0.86, 0.93, 1, 1.1, 1.2, 1.3, 1.4];   // 전설 = 1배(시뮬로 재 보니 영웅 기준이면 1부가 15% 빨라짐), 신화 각성 1.1·태초 1.2
+const RES_G = [0.75, 0.8, 0.86, 0.93, 1, 1.1, 1.2, 1.3, 1.4, 1.4];   // 전설 = 1배(시뮬로 재 보니 영웅 기준이면 1부가 15% 빨라짐), 신화 각성 1.1·태초 1.2 · 유물 1.3·영물 1.4 · 신물은 영물과 같은 1.4(설계서에 값이 없어 힘을 더 얹지 않음 — 걸음 4에서 정함)
 // 물의 신화 4단계: 4부부터는 다섯 칸 평균. 다만 새 세 칸은 무기·방어구 평균보다 낮으면 그 평균으로 센다(바다에 들어설 때 공명이 깎이지 않게 — 높으면 올라간다)
 const gearRes = () => { const b = ((S.equip.weapon >= 0 ? RES_G[gearG('weapon')] : 0.75) + (S.equip.armor >= 0 ? RES_G[gearG('armor')] : 0.75)) / 2; if (!seaOpen()) return b;
   return (b * 2 + NEW_SLOTS.reduce((a, k) => a + Math.max(b, S.equip[k] >= 0 ? RES_G[gearG(k)] : 0), 0)) / 5; };
@@ -15643,7 +15693,7 @@ function jinInfo(w, i){
   return Object.assign({}, base, {jin:true, jw:w, ji:i, mw:w, nkey:base.key, key:'j' + base.key, label:'진 · ' + base.label, bossName:'진 ' + base.bossName, color:mix(base.color, '#a01028', 0.3), sc:2.9, wipes:JIN.wipes, rec:jinRec(w, i)});
 }
 const jinGems = info => Math.round(info.gems * JIN.gemK * RAID_GEM_K * gemMul()), jinWeekGems = info => Math.round(info.firstGems * JIN.weekK * gemMul());
-const jinGearIt = w => w >= 4 ? 20 : Math.min(18, 15 + Math.max(0, w));   // 물의 신화 4단계: 곤륜 진(4부에 들어서야 열림)부터는 유물 I   // 그 땅 레이드가 주던 가장 높은 등급쯤: 영웅 IV(이승 진) · 전설 I(시왕 진) · II(천계 진) · III(부상 진부터), 네 번에 한 번은 한 단계 위
+const jinGearIt = w => w >= NEW_GRADE_W ? NEW_GRADE_I : w >= 4 ? 20 : Math.min(18, 15 + Math.max(0, w));   // 7부 진(세계 14~)은 신물 I만(상한 28 — 7부 틀 ②-나) · 물의 신화 4단계: 곤륜 진(4부에 들어서야 열림)부터는 유물 I   // 그 땅 레이드가 주던 가장 높은 등급쯤: 영웅 IV(이승 진) · 전설 I(시왕 진) · II(천계 진) · III(부상 진부터), 네 번에 한 번은 한 단계 위
 function startJin(w, i){
   jinCheck();
   const R = RAID_WORLDS.find(x => x.w === w);
@@ -15663,7 +15713,7 @@ function jinReward(info){
   if (firstN){ gems += Math.round(info.firstGems * gemMul() * RAID_GEM_K); S.raid.first[info.nkey] = true; }   // 그 땅에서 못 깼던 레이드: 일반 첫 토벌 보석도 함께
   const gold = Math.round(mGold(Math.max(1, S.maxStage)) * JIN.goldK * gainMul('gold', true));
   S.gems += gems; S.gold += gold;
-  const slot = seaOpen() ? ALL_SLOTS[(Math.random() * ALL_SLOTS.length) | 0] : Math.random() < 0.5 ? 'weapon' : 'armor', it = Math.min(info.jw >= 4 ? 23 : 19, jinGearIt(info.jw) + (Math.random() < 0.25 ? 1 : 0)), isNew = giveItem(slot, it);
+  const slot = seaOpen() ? ALL_SLOTS[(Math.random() * ALL_SLOTS.length) | 0] : Math.random() < 0.5 ? 'weapon' : 'armor', it = Math.min(info.jw >= NEW_GRADE_W ? NEW_GRADE_I : info.jw >= 4 ? 23 : 19, jinGearIt(info.jw) + (Math.random() < 0.25 ? 1 : 0)), isNew = giveItem(slot, it);
   out.push({c:GRADES[itemG(it)].color, n:gearName(slot, it), d:`${GRADES[itemG(it)].name} ${GEAR[slot].label}${isNew ? ' · 새 장비' : ''}`});
   { const am = amberDrop('jin', week); if (am) out.push({c:GRADES[AMB_G[am.g].g].color, n:am.name, d:'[장비] → [세공]에서 장비에 박는 돌'}); }   // 4부부터: 호박석(주간 첫 승리는 반드시)
   const mat = gainMat(MAT_DROP.raid * 2 + (week ? MAT_DROP.raidFirst : 0), true), shard = gainShard(1 + (week ? SHARD_SRC.raidFirst : 0));
@@ -21789,7 +21839,7 @@ function buildGear(){
   if (gearSlot === 'amber') return buildAmber();
   const slot = gearSlot, Gd = S.gear[slot], eq = S.equip[slot], def = GEAR[slot];
   let grid = '';
-  const rowsN = spiritOpen() || Gd.seen.slice(24, 28).some(Boolean) ? 7 : seaOpen() || Gd.seen.slice(20, 24).some(Boolean) ? 6 : 5;   // 유물 줄은 4부부터, 영물 줄은 5부부터
+  const rowsN = newGradeOpen() || Gd.seen.slice(NEW_GRADE_I, GEAR_N).some(Boolean) ? 8 : spiritOpen() || Gd.seen.slice(24, 28).some(Boolean) ? 7 : seaOpen() || Gd.seen.slice(20, 24).some(Boolean) ? 6 : 5;   // 유물 줄은 4부부터, 영물 줄은 5부부터, 신물 줄은 7부부터
   for (let gr = 0; gr < rowsN; gr++){
     const GR = GRADES[itemG(gr * 4)];
     grid += `<div class="gl" style="--gc:${GR.color}">${GR.name}</div>`;
@@ -21810,7 +21860,7 @@ function buildGear(){
         <button class="btn primary" id="eqBtn" ${c > 0 && eq !== i ? '' : 'disabled'}>${eq === i ? '장착 중' : '장착하기'}</button>
         <button class="btn" id="mgBtn" ${m > 0 ? '' : 'disabled'}>${topTier(i) ? '최고 단계' : m > 0 ? `4개 합성 ×${m}` : '4개 모이면 합성'}</button>
       </div>
-      ${Gd.seen[i] ? '' : i >= 24 ? '<p class="small">영물 장비는 5부 천축의 수문장·레이드에서만 나와요(소환·합성으로는 안 나와요). 영물끼리는 4개를 합성할 수 있고, 얻을 때 <b>깃든 짐승</b>이 하나 정해져요.</p>' : i >= 20 ? '<p class="small">유물 장비는 바다의 수문장·레이드·상위 레이드 「진」에서만 나와요(소환·전설 합성으로는 안 나와요). 유물끼리는 4개를 합성할 수 있어요.</p>' : '<p class="small">아직 얻지 못했어요. 소환하거나 바로 아래 단계 장비 4개를 합성하면 얻어요.</p>'}
+      ${Gd.seen[i] ? '' : i >= NEW_GRADE_I ? newGradeNote() : i >= 24 ? '<p class="small">영물 장비는 5부 천축의 수문장·레이드에서만 나와요(소환·합성으로는 안 나와요). 영물끼리는 4개를 합성할 수 있고, 얻을 때 <b>깃든 짐승</b>이 하나 정해져요.</p>' : i >= 20 ? '<p class="small">유물 장비는 바다의 수문장·레이드·상위 레이드 「진」에서만 나와요(소환·전설 합성으로는 안 나와요). 유물끼리는 4개를 합성할 수 있어요.</p>' : '<p class="small">아직 얻지 못했어요. 소환하거나 바로 아래 단계 장비 4개를 합성하면 얻어요.</p>'}
     </div>`;
   }
   const eqP = eq >= 0 ? gearEquipPct(eq) * ascMul(slot) : 0;
@@ -21831,6 +21881,7 @@ function buildGear(){
     ${spiritCardHTML(slot)}
     <div class="grid">${grid}</div>
     ${detail}
+    ${newGradeOpen() ? `<div class="card" id="nuCard"><div class="ct">신물 올리기<span class="tag">대장장이 · 7부</span></div><p class="small" id="nuTxt" style="margin:0 0 6px">${newCraftTxt(slot)}</p><button class="btn primary" id="nuBtn" ${newCraftNeed(slot).ok ? '' : 'disabled'}>${gearName(slot, NEW_GRADE_I)}로 올리기</button></div>` : ''}
     <div class="card asc" id="ascCard" hidden><div class="ct"><span>신화 · 태초 각성</span><span class="tag" id="ascTag"></span></div><p class="small" id="ascTxt"></p><button class="btn primary" id="ascBtn"></button></div>
     <div class="bulk"><button class="btn" id="mergeAll">일괄 합성</button><button class="btn" id="equipBest">가장 좋은 것 장착</button></div>
     ${(kf => kf ? `<p class="small" style="margin:6px 2px 0">일괄 합성·갈기는 조합 공방 ${CRAFT_SLOTS.find(c => c.gear === slot).name} 다음 단계에 드는 <b style="color:${GRADES[itemG(kf.g * 4)].color}">${GRADES[itemG(kf.g * 4)].name} ${slot === 'weapon' ? cls().weapon : cls().armor} ${kf.n}개</b>는 남겨요(지금 ${gradeHave(slot, kf.g)}개).</p>` : '')(craftKeep(slot))}`;
@@ -21842,6 +21893,7 @@ function buildGear(){
   panel.querySelectorAll('.cell').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; gearSel = gearSel === i ? -1 : i; buildTab('gear', true); }));
   if ($('#eqBtn')) $('#eqBtn').addEventListener('click', () => { S.equip[slot] = gearSel; refreshStats(); buildTab('gear', true); addLog(`${gearName(slot, gearSel)}${josa(gearName(slot, gearSel), '을', '를')} 장착했어요.`); });
   if ($('#mgBtn')) $('#mgBtn').addEventListener('click', () => { const n = mergeOne(slot, gearSel); refreshStats(); if (n) addLog(`${gearName(slot, gearSel + 1)} ${n}개를 만들었어요.`, 'gain'); buildTab('gear', true); });
+  if ($('#nuBtn')) $('#nuBtn').addEventListener('click', () => { const r = newCraft(slot); if (r){ addLog(`대장장이가 ${gearName(slot, r.it)}${josa(gearName(slot, r.it), '을', '를')} 만들어 줬어요${r.isNew ? ' (새 장비)' : ''}.`, 'gain'); sfx('rare'); } buildTab('gear', true); });
   $('#mergeAll').addEventListener('click', () => { const n = mergeAll(slot); addLog(n ? `${n}번 합성했어요.` : '합성할 장비가 없어요. 같은 장비 4개가 필요해요.', n ? 'gain' : ''); buildTab('gear', true); });
   $('#equipBest').addEventListener('click', () => { equipBest(slot); addLog(S.equip[slot] >= 0 ? `${gearName(slot, S.equip[slot])}${josa(gearName(slot, S.equip[slot]), '을', '를')} 장착했어요.` : '먼저 장비를 소환해 주세요.'); buildTab('gear', true); });
   $('#ascBtn').addEventListener('click', e => { if (ascend(slot)){ playFx('craft', {el:e.currentTarget, sub:`${GRADES[ASC[ascLv(slot)].g].name} 각성`}); buildTab('gear', true); } });
@@ -21849,6 +21901,7 @@ function buildGear(){
     $('#sum1').disabled = S.gems < 50; $('#sum10').disabled = S.gems < 450;
     if ($('#slotFx')) setText($('#slotFx'), slotFxText(slot));
     if ($('#spLine')) setHTML($('#spLine'), spiritLine());
+    if ($('#nuTxt')){ setHTML($('#nuTxt'), newCraftTxt(slot)); $('#nuBtn').disabled = !newCraftNeed(slot).ok; }
     if (def.sea){ $('#ascCard').hidden = true; return; }   // 신화·태초 각성은 무기·방어구만
     const N = ascNeed(slot), card = $('#ascCard'), show = S.world >= 3 || ascLv(slot) > 0;
     card.hidden = !show; if (!show) return;
@@ -22171,6 +22224,7 @@ const BAG_STACK = [
   {k:'m2', n:'하늘 조각', icon:'crystal', c:'#9fe7ff', get:() => S.mat.m2 || 0, use:'천계·부상·곤륜 재료. [장비] → [조합](비전 장비·각인 강화) · [장비] → [신화]의 신화 제작 장비 · 장비 각성([장비] → 검·갑옷) · [수련] → [영약]에 써요.', get2:'천계·부상·곤륜의 단계 보스·수문장·레이드·타임 보스·몹(가끔) · 허수아비·백귀야행·보물 동굴·1일 보스·강림 · 천공의 탑 · 오늘의 할 일 · [상점] → 재료 꾸러미'},
   {k:'m3', n:'용궁 진주', icon:'crystal', c:'#e6f4ff', hide:() => !seaOpen() && !(S.mat.m3 > 0), get:() => S.mat.m3 || 0, use:'바다 재료. [장비] → [조합](비전 장비·각인 강화) · 신화 제작 장비 · 장비 각성 · [수련] → [영약]에 써요. 5부 천축에 가면 대장장이가 천축 향목으로 <b>계승</b>해 줘요.', get2:'바다의 단계 보스·수문장·레이드·타임 보스·몹(가끔). 곤륜까지 모은 재료는 바다에 들어설 때 대장장이가 용궁 진주로 바꿔 줘요.'},
   {k:'m4', n:'천축 향목', icon:'crystal', c:'#d9a05b', hide:() => S.world < 8 && !(S.mat.m4 > 0), get:() => S.mat.m4 || 0, use:'천축 재료. [장비] → [조합](비전 장비 13~15단계·각인 강화) · 신화 제작 장비 · 장비 각성 · [수련] → [영약]에 써요.', get2:'천축의 단계 보스·수문장·레이드·타임 보스·몹(가끔) · 허수아비·백귀야행·보물 동굴·1일 보스·강림 · 오늘의 할 일 · [상점] → 재료 꾸러미. 바다까지 모은 재료는 천축에 들어설 때 대장장이가 천축 향목으로 바꿔 줘요.'},
+  {k:'m5', n:MATS[5].name, icon:'crystal', c:MATS[5].color, hide:() => !newGradeOpen() && !(S.mat.m5 > 0), get:() => S.mat.m5 || 0, use:'7부 재료. [장비]에서 영물 IV 하나를 신물 I로 올리는 데 써요(올림 제작). 그 밖의 쓰임은 7부 땅이 열리면서 이어져요.', get2:'7부의 단계 보스·수문장·레이드·타임 보스·몹(가끔). 천축까지 모은 재료는 7부에 들어설 때 대장장이가 바꿔 줘요.'},
   {k:'amber', n:'호박석', icon:'amber', c:'#ffc35a', hide:() => !seaOpen(), get:() => S.amber ? S.amber.raw.reduce((x, y) => x + y, 0) : 0, use:'[장비] → [세공]에서 장비 다섯 칸에 하나씩 박고 깎아 문양을 새겨요(희귀·영웅·전설·유물 — 줄마다 6·8·10·10칸). 같은 등급 4개는 [합성]으로 한 단계 위 1개가 돼요(전설 → 유물만 확률).', get2:'바다의 수문장·레이드, 상위 레이드 「진」에서 희귀 호박석이 나와요.'},
   {k:'shard', n:'신화 조각', icon:'shard', c:'#ff9de0', get:() => S.mythShard || 0, use:'[레이드] → [보물 동굴]에서 30개로 신화 보물 만들기 · [장비] → [신화]의 신화 제작 장비 · 장비 각성([장비] → 검·갑옷)에 써요.', get2:'보물 동굴(하루 2번) · 레이드(가끔, 첫 토벌 +3) · 타임 보스 · 수문장 · 1일 보스 · 강림 · 오늘의 할 일 모두 · 주간 퀘스트 · 천공의 탑 5층마다'},
   {k:'grudge', n:'원한 조각', icon:'grudge', c:'#ff8a9a', get:() => S.grudge || 0, use:'[기술] → [넋 부름]의 결이야기 · 장비 각성 · 사인검(신화 제작 장비) · 영약 다시 달이기에 써요.', get2:'부상부터 단계 보스·수문장·레이드·타임 보스·보물 동굴·백귀야행·급보·갈림길'},
@@ -26055,6 +26109,7 @@ if (location.search.indexOf('simtest') >= 0){
   Object.assign(window.__game, {ttiDr, takenStatic, tankPow, SUMI_W, SUMI_CAP, inSumiUp, PART5_END, PART6A_END, PART6B_END, PART6_END, part5Done, LAND_END, landDone, ENDLESS_W, JIN_LAST, PART6_ONLY_JIN, PART7_AFTER6, LV_TOP, realmRest, mythTarget, MYTH_STEP, MYTH_SV, SV_END, svEndMove, mythDone, trialOpen, transRaidOpen, towerCap, claimMain});   // 6부 틀 ① 시험: 「마지막 땅」 정리·이야기 판 10·끝없는 신화 횟수(quest.myth)
   Object.assign(window.__game, {WHO, GUARD, MOB_HD, castProp});   // 6부 연출용 그림 ① 시험: 말한 사람 표·몬스터 그림 목록(점검 도구 tools/check_part6_cuts.py)
   Object.assign(window.__game, {PET_HD, PET_HEAD, MOUNT_HD, PROPS, ISO_THEME, THEMES, buildIsoMap, hdFinish, drawPetAcc, rng, isoScenery, mobCache});   // 6부 그림 ② 시험: 새 몬스터·펫·탈것·지도·소품을 눈으로 보는 도구(tools/art_shots_part6b.py)
+  Object.assign(window.__game, {GRADES, NEW_GRADE_W, NEW_GRADE_I, NEW_GRADE_STEP, NEW_PRE, NEW_MAT_NAME, NEW_CRAFT, NEW_GEAR_DROP, newGradeOpen, isSpiritIt, newGearDrop, newCraftNeed, newCraft, gearOwnPct, gearName, mergeOne, mergeAll, mergeableSets, equipBest, grindGear, dustOf, DUST_G, RES_G, gearRes, gearG, gearPct, refineEff, refineInherit, inhList, inhDo, jinGearIt, MATS, matShown, computeStats, ownedPct, spFixAll});   // 7부 틀 ②-나 시험: 새 장비 등급 「신물」(장비 번호 28~31) · 올림 제작 · 5차 계승 · 새 재료. 7부 땅 전에는 newGradeForce로만 연다
 }
 
 const hot = window.claude && window.claude.hot;

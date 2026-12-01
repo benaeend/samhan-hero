@@ -2416,8 +2416,8 @@ async def main():
           S.amber.raw = [5, 0, 0, 0]; S.gems = 1e5; S.gold = 1e300; S.dust = 1e9; let gn = 0; for (let k = 0; k < 30; k++) gn += G.seaGrow({gems:1, gold:1});
           out.grow = [gn > 50, G.NEW_SLOTS.every(k => S.refine[k].lv >= 16), G.NEW_SLOTS.every(k => S.equip[k] > 8), G.ALL_SLOTS.every(k => G.ambSt(k) && G.ambDone(G.ambSt(k))), G.power(G.ST) > 0];
           S.gold = 1e30; S.amber.raw = [3, 2, 1, 0]; S.amber.st.boots = null; delete S.amber.st.boots; G.quiet = false; return out; }""", late)
-        check(e1['merged'] == [True, 28, True, '0,0,0,0', False, 0] and e1['clean'] == [-1, -1, 25, 4, '5,0,9999,0', '4,3,2', 25, 'helm'],
-              f'새 장비 칸: 예전 저장에 투구·어깨·신발·호박석 칸이 빈 채로 채워지고(장비 번호 28칸), 이상한 값은 다듬는다 {e1["merged"]} {e1["clean"]}')
+        check(e1['merged'] == [True, 32, True, '0,0,0,0', False, 0] and e1['clean'] == [-1, -1, 25, 5, '5,0,9999,0', '4,3,2', 25, 'helm'],
+              f'새 장비 칸: 예전 저장에 투구·어깨·신발·호박석 칸이 빈 채로 채워지고(장비 번호 32칸 — 7부 틀 ②-나에서 신물 28~31이 늘어남), 이상한 값은 다듬는다(재련 차수의 끝은 5) {e1["merged"]} {e1["clean"]}')
         check(e1['closed'] == [False, 2, 2, 2, False, False, False, None, None, None, 0, None, 1],
               f'4부 전에는 새 칸·세공·유물·용궁 진주가 모두 닫혀 있다 {e1["closed"]}')
         check(e1['open'][:5] == [True, 5, 3, 3, True] and e1['open'][5] == 1 and e1['open'][6] == 1 and e1['open'][7]
@@ -7235,6 +7235,221 @@ async def main():
               f"7부 틀 ②-가 (f): 한 번에 낼 때(스위치 false + 7부 땅 줄) — 끝없는 신화 땅이 저절로 16 · 눈벌 진 임시 분기 꺼짐(JIN_LAST[13] 없음 → 기다림개에 들어서면 열림) · 이야기 판 10 · 저장 판 6 그대로(판 11 저장은 받지 않음) {f2sw['lands']['c']} {f2sw['lands']['m']}")
         check(f2sw['both']['c'] == [True, 11, '5,6,7,8,9,10', True, 7, True, 'function', 16, 11, 7],
               f"7부 틀 ②-가 (f): 6부를 먼저 낸 뒤 7부 땅이 들어와도 눈벌 진 임시 분기는 켜진 채(이미 연 진이 안 닫힘) · 끝없는 신화 땅 16 {f2sw['both']['c']}")
+
+        # 7부 틀 ②-나(2026-12-01): 새 장비 등급 「신물」(번호 28~31, 머리말 「귀향」)의 틀만 만든다 — 7부 땅이 아직 없어(세계 14 = NEW_GRADE_W) 어디에도 안 나오고, 지금 게임과 결과가 같아야 한다(설계서 C-1 ④).
+        #   (a) 이름 붙은 값·표(GEAR_N 32 · 등급 10줄 · 머리말 · 재료 이름 한 곳 · 쇳가루·재련 배율 표) · 신물 이름은 「무명」이 아님 · 한 단계 배율 NEW_GRADE_STEP(영물 IV → 신물 I 1.35, 영물까지는 ×1.12 그대로)
+        #   (b) 28칸 옛 저장(6부 끝 무사)이 저절로 32칸이 되고(앞 28칸·낀 장비·재련 4차 그대로) 이상한 값은 걸러진다
+        #   (c) 닫힘(세계 13 이하): 운을 최대로 줘도 신물이 안 나오고 · 올림 제작은 재료가 넘쳐도 안 되고 · 재련 5차 계승 줄이 안 생기고 · 포구 소금이 안 보임
+        #   (d) 열림(시험 스위치 newGradeForce): 드롭 확률(수문장 6% · 레이드 15% · 곳간 25%, 그 가운데 25%는 II) · 신물끼리 4개 합성 · 영물 IV는 신물로 합성 안 됨 · 깃든 짐승 효과 유지 · 영물 III → 신물 I 세기 비 · 올림 제작 · 5차 계승(손해 없음) · 재료 1:1
+        #   (e) 화면: [장비] 줄이 7 → 8줄 · 올리기 카드 · 신물 상세 · 올림·합성 단추 · 다른 화면(재련·조합·세트·장신구·가방)이 안 깨짐 · 캡처 7a-*.png
+        saveN2 = json.loads((ROOT / 'docs' / 'patch-sea' / 'sim' / 'save_musa_p6c.json').read_text(encoding='utf-8'))
+        ctxN2 = await browser.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2)
+        pgN2 = await ctxN2.new_page()
+        watch(pgN2, errors, '틀②나 ')
+        await fresh(pgN2)
+        await signup(pgN2, 'frame2b', 'abcd', '신물용사')
+        await pgN2.wait_for_timeout(500)
+        N2_CLOSED = r"""(save) => { const G = window.__game, S = G.S, o = {bad:[]}; G.quiet = true; G.noFork = true; G.noInh = true; G.closePage();
+          G.newGradeForce = false; G.newLuck = null; G.spiritLuck = null; G.spBeastForce = null;
+          const SL = G.ALL_SLOTS, eq = (a, b, ...tag) => { if (JSON.stringify(a) !== JSON.stringify(b) && o.bad.length < 8) o.bad.push([tag, a, b]); };
+          // (a) 이름 붙은 값 · 표
+          o.c = {gearN:G.GEAR_N, grades:G.GRADES.length, g9:G.GRADES[9].name, c9:G.GRADES[9].color, c8:G.GRADES[8].color, c7:G.GRADES[7].color, pre:G.NEW_PRE, step:G.NEW_GRADE_STEP, w:G.NEW_GRADE_W, i0:G.NEW_GRADE_I, matN:G.MATS[5].name, matName:G.NEW_MAT_NAME, matK:G.MATS[5].k, nMats:G.MATS.length, dust:G.DUST_G.length, res:G.RES_G.length};
+          o.names = SL.map(k => [28, 29, 30, 31].map(i => G.gearName(k, i)).join('/'));
+          o.oldName = SL.map(k => G.gearName(k, 27)).join('/');
+          o.ig = [0, 19, 20, 23, 24, 27, 28, 31].map(G.itemG);
+          o.top = [18, 19, 22, 23, 26, 27, 28, 30, 31].map(G.topTier);
+          o.pct = [19, 20, 23, 24, 26, 27, 28, 29, 30, 31].map(G.gearEquipPct);
+          o.step = [24, 25, 26, 27, 28, 29, 30, 31].map(i => G.gearEquipPct(i) / G.gearEquipPct(i - 1));
+          o.dust = [20, 24, 27, 28, 31].map(G.dustOf);
+          for (let w = 0; w <= 13; w++) eq(G.jinGearIt(w), w >= 4 ? 20 : Math.min(18, 15 + Math.max(0, w)), 'jin', w);   // 6부까지는 옛 식 그대로
+          o.jin = [G.jinGearIt(14), G.jinGearIt(15)];
+          // (b) 28칸 옛 저장 → 32칸
+          o.raw = [save.gear.weapon.count.length, save.gear.boots.seen.length, save.mat.m5 === undefined, SL.map(k => save.refine[k].t).join(), SL.map(k => save.equip[k]).join()];
+          const ms = G.mergeState(JSON.parse(JSON.stringify(save)));
+          o.grow = SL.map(k => [ms.gear[k].count.length, ms.gear[k].seen.length, ms.gear[k].count.slice(0, 28).join() === save.gear[k].count.join(), ms.gear[k].seen.slice(0, 28).join() === save.gear[k].seen.join(), ms.gear[k].count.slice(28).every(x => x === 0), ms.gear[k].seen.slice(28).every(x => x === false), ms.equip[k] === save.equip[k]].join());
+          o.mat = [ms.mat.m5, ms.mat.m4 === save.mat.m4];
+          o.ref = SL.map(k => [ms.refine[k].t, ms.refine[k].lv, ms.refine[k].base].join()).join('|') === SL.map(k => [save.refine[k].t, save.refine[k].lv, save.refine[k].base].join()).join('|');
+          const odd = G.mergeState({v:1, cls:'musa', level:1, gear:{weapon:{count:[1, -5, 'x', null, 2], seen:[true, 1, 0]}}, equip:{weapon:31, armor:32, helm:28, shoulder:-4, boots:'q'}, mat:{m5:-9}, refine:{weapon:{lv:3, t:9}, armor:{lv:3, t:5}, helm:{lv:3, t:-2}, shoulder:{lv:3, t:'x'}, boots:{lv:3, t:4}}});
+          o.odd = [odd.gear.weapon.count.length, odd.gear.weapon.count.slice(0, 6).join(), odd.gear.weapon.seen.slice(0, 4).join(), SL.map(k => odd.equip[k]).join(), odd.mat.m5, SL.map(k => odd.refine[k].t).join(), G.mergeState({mat:{m5:'x'}}).mat.m5, G.mergeState({mat:{m5:1234}}).mat.m5];
+          const re = G.mergeState(JSON.parse(JSON.stringify(Object.assign({}, ms, {mat:Object.assign({}, ms.mat, {m5:777})})))); o.re = [re.mat.m5, re.gear.weapon.count.length];   // 저장 → 불러오기
+          Object.assign(S, ms); S.name = '신물용사'; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld();
+          // (c) 닫힘 — 세계 13(6부 끝)에서는 아무것도 안 열림
+          o.closed = [G.newGradeOpen(), G.matW(), G.refineGen(), G.matShown().some(m => m.k === 'm5'), G.spiritOpen(), S.world, SL.map(k => S.equip[k]).join()];
+          G.newLuck = 1e6; G.spiritLuck = 1e6; let mx = 0, cnt = 0; for (let n = 0; n < 300; n++){ const r = G.spiritGearDrop(n % 2 ? 'gate' : 'raid'); if (r){ mx = Math.max(mx, r.it); cnt++; } }
+          o.drop = [mx, cnt, SL.map(k => S.gear[k].count.slice(28).reduce((a, b) => a + b, 0)).join()];
+          G.newLuck = null; G.spiritLuck = null; mx = 0; for (let n = 0; n < 600; n++){ const r = G.spiritGearDrop(['gate', 'raid', 'vault'][n % 3]); if (r) mx = Math.max(mx, r.it); } o.drop2 = mx;
+          const W = S.gear.weapon; W.count[27] = Math.max(1, W.count[27]); W.seen[27] = true; S.mat.m5 = 99999; S.gems = 1e9; const n0 = G.newCraftNeed('weapon'), c0 = JSON.stringify([W.count, S.mat.m5, S.gems]);
+          o.craft = [n0.open, n0.ok, G.newCraft('weapon'), JSON.stringify([W.count, S.mat.m5, S.gems]) === c0];
+          S.mat.m5 = 0;
+          o.inh = [SL.map(k => S.refine[k].t).join(), G.inhList().filter(r => r.kind === 'refine').length, G.refineInherit()];
+          return o; }"""
+        n2c = await pgN2.evaluate(N2_CLOSED, saveN2)
+        n2k = n2c['c']
+        check(n2k['gearN'] == 32 and n2k['grades'] == 10 and n2k['g9'] == '신물' and n2k['pre'] == '귀향' and n2k['pre'] != '무명' and n2k['step'] == 1.35 and n2k['w'] == 14 and n2k['i0'] == 28
+              and n2k['matK'] == 'm5' and n2k['matN'] == n2k['matName'] == '포구 소금' and n2k['nMats'] == 6 and n2k['dust'] == 8 and n2k['res'] >= 10 and n2k['c9'] not in (n2k['c8'], n2k['c7']),
+              f"7부 틀 ②-나 (a): 장비 칸 32 · 등급 10줄(신물, 색이 영물·유물과 다름) · 머리말 「귀향」(「무명」 아님) · 한 단계 배율 상수 1.35 · 새 땅 세계 14 · 재료 m5 「포구 소금」(이름은 한 곳) · 쇳가루·재련 배율 표도 늘어남 {n2k}")
+        check(all('귀향' in s and '무명' not in s for s in n2c['names']) and [s.split('/')[0] for s in n2c['names']] == ['귀향 검 I', '귀향 갑옷 I', '귀향 투구 I', '귀향 견갑 I', '귀향 신발 I'] and n2c['names'][0].endswith('귀향 검 IV') and '귀향' not in n2c['oldName'],
+              f"7부 틀 ②-나 (a): 신물 이름 = 「귀향 검 I~IV」(칸마다 갑옷·투구·견갑·신발) · 영물 IV까지는 옛 이름 그대로 {n2c['names'][0]} {n2c['oldName']}")
+        check(n2c['ig'] == [0, 4, 7, 7, 8, 8, 9, 9] and n2c['top'] == [False, True, False, True, False, True, False, False, True],
+              f"7부 틀 ②-나 (a): 등급 줄 번호(유물 7 · 영물 8 · 신물 9)와 합성 끝(전설 IV · 유물 IV · 영물 IV · 신물 IV) {n2c['ig']} {n2c['top']}")
+        p = n2c['pct']; st = n2c['step']
+        check(p[:6] == [2995, 3354, 4712, 5278, 6620, 7415] and all(abs(st[i] - 1.12) < 0.001 for i in range(3)) and all(abs(st[i] - 1.35) < 0.001 for i in range(4, 8)) and 1.34 < p[6] / p[5] < 1.36 and n2c['dust'] == [64, 128, 512, 256, 1024],
+              f"7부 틀 ②-나 (a): 장착 효과 % — 영물 IV까지는 옛 값 그대로(전설 IV 2,995 · 유물 I 3,354 · 영물 I 5,278 · 영물 III 6,620 · 영물 IV 7,415), 영물 IV → 신물 I부터 한 단계 ×1.35 {p} {[round(x, 3) for x in st]} 쇳가루 {n2c['dust']}")
+        check(n2c['raw'] == [28, 28, True, '4,4,4,4,4', '26,26,26,26,26'] and all(r == '32,32,true,true,true,true,true' for r in n2c['grow']) and n2c['mat'] == [0, True] and n2c['ref'] and n2c['re'] == [777, 32],
+              f"7부 틀 ②-나 (b): 28칸 옛 저장(6부 끝 무사: 영물 III · 재련 4차)을 불러오면 32칸이 되고 앞 28칸·낀 장비·재련·재료는 그대로, 새 칸은 0 · 저장 왕복에서 포구 소금 777 유지 {n2c['raw']} {n2c['grow']} {n2c['mat']} {n2c['ref']} {n2c['re']}")
+        check(n2c['odd'] == [32, '1,0,0,0,2,0', 'true,true,false,false', '31,-1,28,-1,-1', 0, '5,5,1,1,4', 0, 1234],
+              f"7부 틀 ②-나 (b): 이상한 값(칸 수 모자람 · 음수 · 글자 · 칸 밖 장비 번호 · 재련 차수 9 · 재료 음수)은 걸러지고 신물 번호 31 · 28은 받아들여진다 {n2c['odd']}")
+        check(n2c['closed'] == [False, 4, 4, False, True, 13, '26,26,26,26,26'] and n2c['drop'][0] <= 25 and n2c['drop'][1] == 300 and n2c['drop'][2] == '0,0,0,0,0' and n2c['drop2'] <= 25,
+              f"7부 틀 ②-나 (c): 6부 끝(세계 13)에서는 닫힘 — 신물 안 열림 · 재료는 천축 향목 · 재련 4차 · 포구 소금 안 보임 · 낀 장비 그대로, 드롭 운을 최대로 줘도 영물까지만 {n2c['closed']} {n2c['drop']} {n2c['drop2']}")
+        check(n2c['craft'] == [False, False, False, True] and n2c['inh'] == ['4,4,4,4,4', 0, False] and n2c['jin'] == [28, 28] and not n2c['bad'],
+              f"7부 틀 ②-나 (c): 닫힘에서는 재료·보석이 넘쳐도 올림 제작이 안 되고(아무것도 안 줄어듦) 재련 5차 계승 줄이 안 생김 · 진 보상 장비는 6부까지 옛 식, 7부 땅(14~)에서 신물 I {n2c['craft']} {n2c['inh']} {n2c['jin']} {n2c['bad']}")
+
+        N2_OPEN = r"""(save) => { const G = window.__game, S = G.S, o = {bad:[]}; G.quiet = true; G.noFork = true; G.noInh = true; G.closePage();
+          Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '신물용사'; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld();
+          G.newGradeForce = true; G.newLuck = null; G.spiritLuck = null; G.spBeastForce = null;
+          const SL = G.ALL_SLOTS, K = 'weapon', near = (a, b, t) => Math.abs(a - b) <= t;
+          const put = (k, items, equip) => { const g = S.gear[k]; g.count.fill(0); g.seen.fill(false); for (const [it, n] of items){ g.count[it] = n; g.seen[it] = true; } S.equip[k] = equip; const st = G.spSt(); st.pool[k] = [0, 0, 0, 0, 0]; st.eq[k] = -1; };
+          const putAll = (items, equip) => { for (const k of SL) put(k, items, equip); G.refreshStats(); };
+          // (d-1) 열림
+          o.open = [G.newGradeOpen(), G.matW(), G.matW(12), G.matW(14), G.refineGen(), G.matShown().some(m => m.k === 'm5'), G.MATS[G.matW()].name];
+          // (d-2) 드롭: 운 최대 → 항상 신물 I~II · 운 거의 0 → 영물 I~II(깃든 짐승 있음) · 평소 확률
+          G.newLuck = 1e6; let it0 = new Set(), nb = 0; for (let n = 0; n < 200; n++){ const r = G.spiritGearDrop(['gate', 'raid', 'vault'][n % 3]); it0.add(r.it); if (r.beast !== undefined) nb++; } o.always = [[...it0].sort().join(), nb];
+          G.newLuck = 1e-9; it0 = new Set(); nb = 0; for (let n = 0; n < 200; n++){ const r = G.spiritGearDrop(['gate', 'raid', 'vault'][n % 3]); it0.add(r.it); if (!(r.beast >= 0 && r.beast < 5)) nb++; } o.never = [[...it0].sort().join(), nb];
+          G.newLuck = null; const rate = src => { let nw = 0, up = 0, off = 0; const N = 4000; for (let n = 0; n < N; n++){ const r = G.spiritGearDrop(src); if (r.it >= 28){ nw++; if (r.it === 29) up++; } else if (r.it < 24 || r.it > 25) off++; } return [nw / N, nw ? up / nw : 0, off]; };
+          o.gate = rate('gate'); o.raid = rate('raid'); o.vault = rate('vault');
+          G.newLuck = 1e6; const cn = () => SL.reduce((a, k) => a + S.gear[k].count[28] + S.gear[k].count[29], 0), c0 = cn(); S.stage = 9; S.autoBoss = false; G.bossWin(); o.win = cn() - c0; G.newLuck = null;   // 5부식 길: 수문장 승리 보상에서도 나온다
+          // (d-3) 합성: 신물끼리 4개 → 위 단계(깃든 짐승 수는 그대로) · 영물 IV 4개는 안 올라감 · 신물 IV는 끝
+          put(K, [[28, 9], [26, 2]], 27); G.refreshStats(); const p0 = JSON.stringify(S.spirit.pool[K]);
+          o.m1 = [G.mergeableSets(K, 28), G.mergeOne(K, 28), S.gear[K].count.slice(27, 31).join(), S.gear[K].seen.slice(27, 31).join(), JSON.stringify(S.spirit.pool[K]) === p0];
+          put(K, [[28, 64]], 27); G.refreshStats(); o.m2 = [G.mergeAll(K), S.gear[K].count.slice(28, 32).join(), S.gear[K].seen.slice(28, 32).join(), G.spOwned(K)];
+          put(K, [[27, 4], [31, 4]], 27); G.refreshStats(); const sp1 = S.spirit.pool[K].reduce((a, b) => a + b, 0);
+          o.m3 = [G.mergeableSets(K, 27), G.mergeOne(K, 27), G.mergeableSets(K, 31), G.mergeOne(K, 31), G.mergeAll(K), S.gear[K].count.slice(27, 32).join(), sp1, G.spOwned(K)];
+          put(K, [[24, 8]], 23); G.refreshStats(); o.m4 = [G.mergeAll(K), S.gear[K].count.slice(24, 29).join(), S.spirit.pool[K].reduce((a, b) => a + b, 0) === G.spOwned(K), G.spOwned(K)];   // 영물끼리 합성은 예전 그대로(짐승이 이어짐)
+          // (d-4) 깃든 짐승 효과: 영물 하나를 가진 채 신물을 끼면 그 짐승 효과가 그대로 · 영물이 하나도 없으면 짐승도 없다(없는 짐승이 저절로 생기지 않음)
+          const beastSet = (b, items, equip) => { for (const k of SL){ put(k, items, equip); S.spirit.pool[k][b] = 1; S.spirit.eq[k] = b; } G.refreshStats(); };
+          beastSet(2, [[26, 1]], 26); const fxOld = JSON.stringify(G.spiritSum().fx), nOld = G.spiritSum().n.join('');
+          beastSet(2, [[26, 1], [28, 1]], 28); o.k1 = [SL.map(k => G.spBeast(k)).join(), G.spiritSum().n.join(''), JSON.stringify(G.spiritSum().fx) === fxOld, fxOld !== '{}', nOld];
+          beastSet(3, [[27, 1], [29, 1]], 29); o.k1b = [SL.map(k => G.spBeast(k)).join(), G.spiritSum().n.join('')];
+          putAll([[28, 1]], 28); o.k2 = [SL.map(k => G.spBeast(k)).join(), G.spiritSum().n.join(''), JSON.stringify(G.spiritSum().fx), SL.map(k => G.spOwned(k)).join()];
+          // (d-5) 세기: 영물 III → 신물 I (무기 칸 하나) · 다섯 칸 모두
+          put('weapon', [[26, 1]], 26); G.refreshStats(); const gp26 = G.gearPct('weapon'), atk26 = G.ST.atk;
+          put('weapon', [[28, 1]], 28); G.refreshStats(); const gp28 = G.gearPct('weapon'), atk28 = G.ST.atk;
+          o.ratio = [gp28 / gp26, G.gearEquipPct(28) / G.gearEquipPct(26), atk28 / atk26, (1 + gp28 / 100) / (1 + gp26 / 100)];
+          putAll([[26, 1]], 26); const a5 = G.ST.atk, h5 = G.ST.maxHp; putAll([[28, 1]], 28); o.five = [G.ST.atk / a5, G.ST.maxHp / h5];
+          // (d-6) 올림 제작
+          const NC = G.NEW_CRAFT, setC = (g, m, ge) => { putAll(g ? [[27, g]] : [], 27); S.mat.m5 = m; S.gems = ge; G.refreshStats(); }, snap = () => JSON.stringify([S.gear[K].count.slice(26, 31), S.mat.m5, S.gems, S.equip[K]]);
+          o.cr = [[0, NC.mat, NC.gems], [1, NC.mat - 1, NC.gems], [1, NC.mat, NC.gems - 1], [1, 0, 0]].map(([g, m, ge]) => { setC(g, m, ge); const s0 = snap(); return [G.newCraftNeed(K).ok, G.newCraft(K), snap() === s0]; });
+          setC(2, NC.mat + 77, NC.gems + 123456); const r = G.newCraft(K);
+          o.cr2 = [r && r.it, r && r.isNew, S.gear[K].count.slice(27, 29).join(), S.mat.m5, S.gems, S.equip[K], S.spirit.pool[K].reduce((a, b) => a + b, 0) === G.spOwned(K), G.spOwned(K)];
+          setC(1, NC.mat, NC.gems); S.gear[K].count[28] = 3; S.gear[K].seen[28] = true; const r2 = G.newCraft(K); o.cr3 = [r2 && r2.it, r2 && r2.isNew, S.gear[K].count.slice(27, 29).join()];
+          setC(1, NC.mat, NC.gems); const s1 = snap(); o.cr4 = [G.newCraft('nothing'), G.newCraft(undefined), snap() === s1]; G.newGradeForce = false; o.cr5 = [G.newCraftNeed(K).ok, G.newCraft(K)]; G.newGradeForce = true;
+          // (d-7) 재료 · 5차 계승: 옛 재료가 1:1로 포구 소금이 되고, 다섯 칸 재련은 효과 손해 없이 +15부터 다시
+          putAll([[26, 1]], 26); S.mat = {m0:3, m1:0, m2:0, m3:7, m4:2045, m5:0}; const g0 = G.gainMat(10, true); o.gain = [g0, S.mat.m5, S.mat.m4]; S.mat.m5 = 0;
+          const eff0 = SL.map(k => G.refineEff(k)), rows = G.inhList();
+          o.inh1 = [rows.filter(x => x.kind === 'refine').map(x => x.slot).join(), rows.filter(x => x.kind === 'mat').map(x => x.j + ':' + x.n).join(), rows.filter(x => x.kind === 'mat').every(x => x.to.includes('포구 소금'))];
+          G.inhDo(); const eff1 = SL.map(k => G.refineEff(k));
+          o.inh2 = [SL.map(k => S.refine[k].t).join(), SL.map(k => S.refine[k].drops).join(), eff0.every((e, i) => e > 0 && near(e, eff1[i], 1e-9 * e)), S.mat.m5, [0, 1, 2, 3, 4].map(j => S.mat['m' + j]).join(), G.inhList().filter(x => x.kind !== 'info').length, G.refineInherit(), SL.map(k => S.refine[k].lv).join(), SL.map(k => S.refine[k].sp.g).join()];
+          const re = G.mergeState(JSON.parse(JSON.stringify(S))); o.inh3 = [SL.map(k => re.refine[k].t).join(), re.mat.m5, G.refineGen()];   // 저장 → 불러오기에서도 5차 그대로(다시 계승을 묻지 않음)
+          G.newGradeForce = false;
+          return o; }"""
+        n2o = await pgN2.evaluate(N2_OPEN, saveN2)
+        check(n2o['open'] == [True, 5, 4, 5, 5, True, '포구 소금'], f"7부 틀 ②-나 (d): 시험 스위치로 열면 — 신물 열림 · 지금 땅 재료는 포구 소금(7부 이후), 6부까지의 땅은 그대로(천축 향목) · 재련 5차 · 재료 칸이 보임 {n2o['open']}")
+        check(n2o['always'] == ['28,29', 0] and n2o['never'] == ['24,25', 0], f"7부 틀 ②-나 (d): 드롭 운 최대 → 신물 I~II(짐승 없음), 운 거의 0 → 영물 I~II(깃든 짐승 있음) {n2o['always']} {n2o['never']}")
+        g, r_, v = n2o['gate'], n2o['raid'], n2o['vault']
+        check(0.045 < g[0] < 0.075 and 0.125 < r_[0] < 0.175 and 0.22 < v[0] < 0.28 and 0.12 < g[1] < 0.38 and 0.18 < r_[1] < 0.32 and 0.18 < v[1] < 0.32 and g[2] == r_[2] == v[2] == 0 and n2o['win'] == 1,
+              f"7부 틀 ②-나 (d): 신물 드롭 확률 — 수문장 약 6% · 레이드 약 15% · 곳간 약 25%(5부 영물과 같은 틀), 그 가운데 II는 약 25%, 나머지는 영물 I~II · 수문장 승리 보상에서도 나온다 {g} {r_} {v} {n2o['win']}")
+        check(n2o['m1'] == [2, 2, '0,1,2,0', 'false,true,true,false', True] and n2o['m2'] == [21, '0,0,0,1', 'true,true,true,true', 0] and n2o['m3'] == [0, 0, 0, 0, 0, '4,0,0,0,4', 4, 4] and n2o['m4'] == [2, '0,2,0,0,0', True, 2],
+              f"7부 틀 ②-나 (d): 신물 4개 → 위 단계(깃든 짐승 수 그대로) · I 64개 → IV 1개(21번) · 영물 IV 4개는 신물로 합성 안 됨 · 신물 IV는 끝 · 영물끼리 합성은 예전 그대로 {n2o['m1']} {n2o['m2']} {n2o['m3']} {n2o['m4']}")
+        check(n2o['k1'] == ['2,2,2,2,2', '00500', True, True, '00500'] and n2o['k1b'] == ['3,3,3,3,3', '00050'] and n2o['k2'] == ['-1,-1,-1,-1,-1', '00000', '{}', '0,0,0,0,0'],
+              f"7부 틀 ②-나 (d): 깃든 짐승 — 영물을 하나 가진 채 신물을 끼면 그 짐승 효과가 영물을 낀 때와 같고(5칸 효과 그대로), 영물이 하나도 없으면 짐승이 없다(저절로 코끼리가 되지 않음) {n2o['k1']} {n2o['k1b']} {n2o['k2']}")
+        rt = n2o['ratio']
+        check(abs(rt[0] - 1.12 * 1.35) < 0.004 and abs(rt[1] - 1.12 * 1.35) < 0.002 and abs(rt[2] - rt[3]) < 0.004 and 1.50 < rt[2] < 1.52 and 1.50 < n2o['five'][0] < 1.60 and 1.50 < n2o['five'][1] < 1.60,
+              f"7부 틀 ②-나 (d): 영물 III → 신물 I — 장착 효과 비 ×1.12 × ×1.35 = 약 1.51(NEW_GRADE_STEP 하나로 정해짐), 무기 칸 하나의 공격력도 같은 비, 다섯 칸 모두 갈아 끼우면 공격력·체력 비 {rt} {n2o['five']}")
+        check(n2o['cr'] == [[False, False, True], [False, False, True], [False, False, True], [False, False, True]] and n2o['cr2'] == [28, True, '1,1', 77, 123456, 28, True, 1] and n2o['cr3'] == [28, False, '0,4'] and n2o['cr4'] == [False, False, True] and n2o['cr5'] == [False, False],
+              f"7부 틀 ②-나 (d): 올림 제작(영물 IV 1 + 포구 소금 2,000 + 보석 80만 → 신물 I) — 영물 IV · 재료 · 보석이 하나라도 모자라면 안 되고 아무것도 안 줄며, 갖추면 그만큼만 줄고 신물 I이 낀다(이미 있으면 새 장비 표시 없음), 없는 칸·닫힘이면 안 됨 {n2o['cr']} {n2o['cr2']} {n2o['cr3']} {n2o['cr4']} {n2o['cr5']}")
+        check(n2o['gain'] == [10, 10, 2045] and n2o['inh1'] == ['weapon,armor,helm,shoulder,boots', '0:3,3:7,4:2045', True] and n2o['inh2'] == ['5,5,5,5,5', '0,0,0,0,0', True, 2055, '0,0,0,0,0', 0, False, '15,15,15,15,15', '0,0,0,0,0'] and n2o['inh3'] == ['5,5,5,5,5', 2055, 5],
+              f"7부 틀 ②-나 (d): 5차 계승 — 다섯 칸 모두 재련 효과 그대로(손해 없음) +15부터 다시, 옛 재료(요괴 정수·용궁 진주·천축 향목)는 포구 소금으로 1:1, 한 번 하면 다시 안 묻고 저장 왕복에서도 5차 그대로 {n2o['gain']} {n2o['inh1']} {n2o['inh2']} {n2o['inh3']}")
+        check(not n2o['bad'], f"7부 틀 ②-나 (d): 내부 확인 {n2o['bad']}")
+        # (e) 화면 — 닫힘(지금 게임): [장비]는 7줄·올리기 카드 없음 / 열림(시험 스위치): 8줄·올리기 카드·신물 상세·올림·합성 단추
+        N2_LOAD = r"""([save, force]) => { const G = window.__game, S = G.S; G.quiet = true; G.noFork = true; G.noInh = true; G.closePage();
+          Object.assign(S, G.mergeState(JSON.parse(JSON.stringify(save)))); S.name = '신물용사'; G.migrateStory(); G.refreshStats(); G.setStage(S.stage); G.applyWorld(); G.newGradeForce = !!force; G.newLuck = null; G.spiritLuck = null; }"""
+        N2_SCR = r"""() => { const c28 = document.querySelector('#cell-28'); return {cells:document.querySelectorAll('#page .cell').length, gl:[...document.querySelectorAll('#page .gl')].map(e => e.textContent).join(','), nu:!!document.querySelector('#nuCard'), sp:!!document.querySelector('#spCard'), unseen28:!!c28 && c28.classList.contains('unseen'), lab31:(document.querySelector('#cell-31') || {getAttribute:() => ''}).getAttribute('aria-label')}; }"""
+        await pgN2.evaluate(N2_LOAD, [saveN2, False])
+        await tab(pgN2, 'gear')
+        await pgN2.click('#seg-weapon')
+        await pgN2.wait_for_timeout(500)
+        n2s0 = await pgN2.evaluate(N2_SCR)
+        await pgN2.screenshot(path=str(OUT / '7a-gear-closed.png'))
+        check(n2s0['cells'] == 28 and n2s0['gl'].endswith('유물,영물') and '신물' not in n2s0['gl'] and not n2s0['nu'] and n2s0['sp'] and n2s0['lab31'] == '',
+              f"7부 틀 ②-나 (e): 지금 게임의 [장비] 화면 — 줄은 영물까지 일곱(칸 28개), 신물 줄·올리기 카드 없음, 깃든 짐승 카드는 그대로 {n2s0}")
+        await pgN2.evaluate(N2_LOAD, [saveN2, True])
+        await tab(pgN2, 'gear')
+        await pgN2.click('#seg-armor')
+        await pgN2.click('#seg-weapon')
+        await pgN2.wait_for_timeout(500)
+        n2s1 = await pgN2.evaluate(N2_SCR)
+        await pgN2.screenshot(path=str(OUT / '7a-gear-open.png'))
+        check(n2s1['cells'] == 32 and n2s1['gl'].endswith('영물,신물') and n2s1['nu'] and n2s1['sp'] and n2s1['unseen28'] and n2s1['lab31'].startswith('귀향 검 IV'),
+              f"7부 틀 ②-나 (e): 열면(시험) [장비] 화면 — 줄 여덟(칸 32개, 마지막 줄 신물 I~IV), 신물 올리기 카드, 안 가진 신물은 흐리게, 깃든 짐승 카드 그대로 {n2s1}")
+        await pgN2.click('#cell-28')
+        await pgN2.wait_for_timeout(300)
+        n2s2 = await pgN2.evaluate("() => { const d = document.querySelector('.detail'); return {t:d ? d.textContent : '', eq:document.querySelector('#eqBtn').disabled, mg:document.querySelector('#mgBtn').textContent}; }")
+        await pgN2.screenshot(path=str(OUT / '7a-gear-detail.png'))
+        check('귀향 검 I' in n2s2['t'] and '신물' in n2s2['t'] and '장착 효과' in n2s2['t'] and '대장장이에게 영물 IV' in n2s2['t'] and n2s2['eq'] and n2s2['mg'] == '4개 모이면 합성',
+              f"7부 틀 ②-나 (e): 안 가진 신물 I를 누르면 이름·등급·장착/보유 효과·얻는 법 안내가 뜨고 장착 단추는 꺼져 있다 {n2s2}")
+        # 올림 제작(화면): 재료가 모자라면 단추가 꺼져 있고 갖추면 켜져 → 누르면 신물 I이 되어 낀다
+        n2u0 = await pgN2.evaluate("() => { const G = window.__game, S = G.S, K = 'weapon'; S.gear[K].count[27] = Math.max(1, S.gear[K].count[27]); S.gear[K].seen[27] = true; S.mat.m5 = G.NEW_CRAFT.mat - 1; S.gems = G.NEW_CRAFT.gems + 5000; return null; }")
+        await pgN2.wait_for_timeout(500)
+        n2u1 = await pgN2.evaluate("() => ({dis:document.querySelector('#nuBtn').disabled, txt:document.querySelector('#nuTxt').textContent})")
+        await pgN2.evaluate("() => { window.__game.S.mat.m5 = window.__game.NEW_CRAFT.mat; }")
+        await pgN2.wait_for_timeout(500)
+        n2u2 = await pgN2.evaluate("() => ({dis:document.querySelector('#nuBtn').disabled, txt:document.querySelector('#nuTxt').textContent})")
+        await pgN2.screenshot(path=str(OUT / '7a-gear-craft-ready.png'))
+        await pgN2.click('#nuBtn')
+        await pgN2.wait_for_timeout(400)
+        n2u3 = await pgN2.evaluate("() => { const S = window.__game.S, c = document.querySelector('#cell-28'); return {c28:S.gear.weapon.count[28], eq:S.equip.weapon, m5:S.mat.m5, gemsOk:S.gems >= 0 && S.gems < 20000, unseen:c.classList.contains('unseen'), dis:document.querySelector('#nuBtn').disabled}; }")
+        await pgN2.screenshot(path=str(OUT / '7a-gear-crafted.png'))
+        check(n2u1['dis'] and '귀향 검 I' in n2u1['txt'] and '포구 소금' in n2u1['txt'] and not n2u2['dis'] and n2u3['c28'] == 1 and n2u3['eq'] == 28 and n2u3['m5'] == 0 and n2u3['gemsOk'] and not n2u3['unseen'] and n2u3['dis'],
+              f"7부 틀 ②-나 (e): 올리기 카드 — 재료 1개 모자라면 단추가 꺼지고(필요 글에 영물 IV·포구 소금·보석), 갖추면 켜지며, 누르면 귀향 검 I이 되어 끼워지고 재료·보석이 줄며 단추가 다시 꺼진다 {n2u1} {n2u2} {n2u3}")
+        await pgN2.evaluate("() => { const S = window.__game.S; S.gear.weapon.count[28] = 9; S.gear.weapon.seen[28] = true; }")
+        await pgN2.click('#cell-29'); await pgN2.click('#cell-28')
+        await pgN2.wait_for_timeout(300)
+        n2m0 = await pgN2.evaluate("() => document.querySelector('#mgBtn').textContent")
+        await pgN2.click('#mgBtn')
+        await pgN2.wait_for_timeout(300)
+        n2m1 = await pgN2.evaluate("() => { const S = window.__game.S; return [S.gear.weapon.count.slice(28, 32).join(), S.equip.weapon]; }")
+        check(n2m0 == '4개 합성 ×2' and n2m1 == ['1,2,0,0', 28], f"7부 틀 ②-나 (e): 신물 9개(1개는 낀 것) → [4개 합성 ×2] 단추 → 신물 I 1 · II 2개가 되고 낀 장비는 그대로 {n2m0} {n2m1}")
+        # 다른 화면이 안 깨지는지(오류는 맨 끝 오류 목록에 잡힘): 재련 · 조합 · 세트 · 장신구 · 세공 · 신화 · 가방
+        n2t = {}
+        for seg in ['refine', 'craft', 'set', 'acc', 'amber', 'myth', 'armor', 'weapon']:
+            await pgN2.click('#seg-' + seg)
+            await pgN2.wait_for_timeout(250)
+            n2t[seg] = await pgN2.evaluate("() => document.querySelector('#page').textContent.length")
+        N2_BAG = "() => [...document.querySelectorAll('#bagStack .stk')].some(e => !e.classList.contains('gone') && e.textContent.includes('포구 소금'))"   # 숨은 칸(.gone)은 글자는 있어도 안 보인다
+        await tab(pgN2, 'bag')
+        await pgN2.wait_for_timeout(300)
+        n2b1 = await pgN2.evaluate(N2_BAG)
+        await pgN2.screenshot(path=str(OUT / '7a-bag-open.png'))
+        await pgN2.evaluate(N2_LOAD, [saveN2, False])
+        await tab(pgN2, 'gear'); await tab(pgN2, 'bag')
+        await pgN2.wait_for_timeout(300)
+        n2b0 = await pgN2.evaluate(N2_BAG)
+        await pgN2.evaluate("() => { window.__game.S.mat.m5 = 5; }")
+        await tab(pgN2, 'gear'); await tab(pgN2, 'bag')
+        await pgN2.wait_for_timeout(300)
+        n2b2 = await pgN2.evaluate(N2_BAG)
+        check(all(v > 200 for v in n2t.values()) and n2b1 and not n2b0 and n2b2,
+              f"7부 틀 ②-나 (e): [장비]의 다른 칸(재련·조합·세트·장신구·세공·신화·방어구·무기)이 열려도 화면이 안 깨지고, 가방의 「포구 소금」은 열리거나 가진 때만 보인다(지금 게임엔 안 보임) {n2t} 열림 {n2b1} 닫힘 {n2b0} 가짐 {n2b2}")
+        # 그림: 낀 장비 등급 줄 — 전설 · 유물 · 영물 · 신물의 장식·무기빛 색(앞 · 쏘기/휘두르기 · 뒤)
+        n2sheet = await pgN2.evaluate(r"""() => { const G = window.__game, Z = 3, W = 64 * Z, GR = [4, 7, 8, 9], CL = ['musa', 'sulsa'];
+          const cv = document.createElement('canvas'); cv.width = W * GR.length; cv.height = W * 3 * CL.length + 40; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+          g.fillStyle = '#3a4660'; g.fillRect(0, 0, cv.width, cv.height);
+          const look = {outfit:'auto', hair:'#241c26', hat:'class', skin:0};
+          CL.forEach((c, ci) => GR.forEach((gr, j) => [['right', 0], ['right', 3], ['up', 0]].forEach(([d, f], r) => { const sp = G.personSprite(c, look, gr, gr, d, f, false, {job:0}); g.drawImage(sp, j * W, (ci * 3 + r) * W, W, W); })));
+          g.font = 'bold 22px sans-serif'; g.fillStyle = '#fff'; GR.forEach((gr, j) => g.fillText(G.GRADES[gr].name + ' ' + G.GRADES[gr].color, j * W + 6, W * 3 * CL.length + 28));
+          return cv.toDataURL(); }""")
+        (OUT / '7a-hero-grades.png').write_bytes(base64.b64decode(n2sheet.split(',')[1]))   # 전설 · 유물 · 영물 · 신물 한 벌(무사 · 술사)
+        await ctxN2.close()
 
         # 6부 버들골(2026-11-29): 첫 땅(세계 11 · 91~95장 · 이야기 23개)을 「넣기」까지 — 수치는 설계서 [후보] 그대로(튜닝 아님). 건너기·사냥터·레이드·이야기·보상·연출이 막히지 않는지 본다
         #   ① 연출 열쇠(cutCheck 91~)와 연출 수 ② 이야기 23개가 단계·레벨 문에 안 막힘(진짜 보스·레이드 싸움) ③ 건너기·1단계 몬스터·잡몹 표(tkHas) ④ 레이드 셋 + 입문 레이드
