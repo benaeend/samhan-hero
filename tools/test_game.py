@@ -7000,6 +7000,61 @@ async def main():
         await ctxG.close()
         fake_path.unlink()
 
+        # 6부 틈 ①(2026-12-01): Lv.700 용사가 6부 땅(버들골 상한 633 · 독뫼산성 666)에 있는 채로 저장을 다시 불러와도 레벨을 안 잃는다(레벨 깎기 틈 고침, mergeState).
+        #   배경: 문은 「레벨과 700+경지 단 가운데 높은 쪽」이고, 건너기(doCross)는 레벨을 그대로 가져가 Lv.700 용사가 상한이 더 낮은 6부 땅에 서 있을 수 있다.
+        #   예전엔 다시 접속할 때 레벨을 그 땅 상한(633·666)으로 깎아 공격·체력 -28%·경지 닫힘·번 경험치가 모음으로 갔다. 이제 수미산 이상 땅은 700까지 그대로 둔다.
+        #   (a) Lv.700 · 경지 40단 · 경험치가 세계 10~13에서 불러온 뒤에도 그대로, 문 740 · 경지 열림 · 번 경험치가 경지로 쌓임 (b) 중간 레벨(650)·평범한 Lv.633·620은 그대로
+        #   (c) 700을 넘는 값은 예전처럼 잘림(수미산 이상 700 · 그 밑 땅은 그 땅 상한) (d) 저장했다 다시 불러오기(JSON 왕복)와 건너기 직후 다시 불러오기도 그대로
+        ctxH = await browser.new_context(viewport={'width': 390, 'height': 844})
+        hpg = await ctxH.new_page()
+        watch(hpg, errors, '틈① ')
+        await fresh(hpg)
+        await signup(hpg, 'gap1test', 'abcd', '틈일용사')
+        await hpg.wait_for_timeout(500)
+        hsave = json.loads((ROOT / 'tools' / 'beta_saves' / '90_musa_ind3_end.json').read_text(encoding='utf-8'))['save']
+        GAP1 = r"""(save) => { const G = window.__game, S = G.S, out = {}; G.quiet = true; G.noFork = true;
+          const mk = (w, lv, tl, tx, ex) => { const raw = JSON.parse(JSON.stringify(save)); raw.world = w; raw.level = lv; raw.exp = ex; raw.trans = Object.assign({}, raw.trans, {lv:tl, exp:tx}); return raw; };
+          const view = ms => [ms.world, ms.level, Math.round(ms.exp), ms.trans.lv, Math.round(ms.trans.exp)];
+          // (a) Lv.700 · 경지 40단 · 경지 경험치 777 · 경험치 4321 — 세계 10·11·12·13에서 불러오기
+          out.keep = {}; out.gate = {}; out.open = {}; out.spill = {};
+          for (const w of [10, 11, 12, 13]){
+            const ms = G.mergeState(mk(w, 700, 40, 777, 4321)); out.keep[w] = view(ms);
+            Object.assign(S, ms); G.refreshStats();
+            out.gate[w] = G.gateLv(); out.open[w] = [G.transRealmOpen(), G.realmOn(), G.levelCap()];
+            // 번 경험치가 경지로 쌓이나(모음으로 안 새나): 경지 경험치 777 → 더 커지고 모음은 그대로
+            const bank0 = S.expBank || 0, tx0 = S.trans.exp, tl0 = S.trans.lv; G.gainExp(1e6, {raw:true});
+            out.spill[w] = [S.trans.exp > tx0 || S.trans.lv > tl0, (S.expBank || 0) === bank0];
+          }
+          // (b) 중간 레벨과 평범한 레벨은 그대로
+          out.mid = {}; for (const [w, lv] of [[11, 650], [12, 680], [11, 633], [11, 620], [12, 666], [12, 640]]){ out.mid[w + ':' + lv] = view(G.mergeState(mk(w, lv, 0, 0, 10))).slice(0, 2); }
+          // (c) 700을 넘는 값은 잘림: 수미산 이상 700 · 그 밑 땅은 그 땅 상한(9 583 · 4 500 — 세계 0은 옛 저장 옮기기가 4로 바꾸니 뺌)
+          out.over = {}; for (const w of [4, 9, 10, 11, 12, 13]) out.over[w] = G.mergeState(mk(w, 9999, 0, 0, 0)).level;
+          // (d) 저장했다 다시 불러오기: 건너기로 6부 땅에 선 Lv.700 용사(경지 40단) → JSON → 불러오기. 두 번 되풀이해도 그대로
+          Object.assign(S, G.mergeState(mk(10, 700, 40, 777, 4321))); S.quest.main = G.PART5_END; G.refreshStats();
+          out.cross1 = [G.crossReady(), G.doCross(), S.world, S.level]; if (G.inhPending()) G.inhDo();
+          let re = G.mergeState(JSON.parse(JSON.stringify(S))); out.re1 = view(re).concat([re.best.l11]);
+          Object.assign(S, re); S.quest.main = G.PART6A_END; G.refreshStats();
+          out.cross2 = [G.crossReady(), G.doCross(), S.world, S.level]; if (G.inhPending()) G.inhDo();
+          re = G.mergeState(JSON.parse(JSON.stringify(S))); out.re2 = view(re).concat([re.best.l12]);
+          re = G.mergeState(JSON.parse(JSON.stringify(re))); out.re3 = view(re);
+          out.cap = [G.LV_CAP[11], G.LV_CAP[12], G.SUMI_CAP];
+          return out; }"""
+        h1 = await hpg.evaluate(GAP1, hsave)
+        want = lambda w: [w, 700, 4321, 40, 777]
+        check(all(h1['keep'][str(w)] == want(w) for w in (10, 11, 12, 13)),
+              f"6부 틈 ①(a): Lv.700 · 경지 40단 용사가 세계 10·11·12·13에서 다시 불러와도 레벨 700 · 경험치 · 경지 40단 · 경지 경험치가 그대로(예전엔 11·12에서 633·666으로 깎임) {h1['keep']}")
+        check(all(h1['gate'][str(w)] == 740 for w in (10, 11, 12, 13)) and all(h1['open'][str(w)][:2] == [True, True] for w in (10, 11, 12, 13)) and h1['open']['11'][2] == 633 and h1['open']['12'][2] == 666 and h1['cap'] == [633, 666, 700],
+              f"6부 틈 ①(a): 불러온 뒤 레벨 문은 700 + 경지 40 = 740, 경지가 열려 있고(버들골 상한 633 · 독뫼산성 666은 그대로) {h1['gate']} {h1['open']}")
+        check(all(h1['spill'][str(w)] == [True, True] for w in (10, 11, 12, 13)),
+              f"6부 틈 ①(a): 불러온 뒤 번 경험치가 경지로 쌓이고 모음으로 새지 않는다 {h1['spill']}")
+        check(h1['mid'] == {'11:650': [11, 650], '12:680': [12, 680], '11:633': [11, 633], '11:620': [11, 620], '12:666': [12, 666], '12:640': [12, 640]},
+              f"6부 틈 ①(b): 650·680 같은 중간 레벨도, 평범한 Lv.633·666·620·640도 그대로 {h1['mid']}")
+        check(h1['over'] == {'4': 500, '9': 583, '10': 700, '11': 700, '12': 700, '13': 700},
+              f"6부 틈 ①(c): 700을 넘는 값은 예전처럼 잘림 — 수미산 이상은 700, 그 밑 땅은 그 땅 상한(9 → 583 · 4 → 500) {h1['over']}")
+        check(h1['cross1'] == [True, True, 11, 700] and h1['re1'] == [11, 700, 4321, 40, 777, 700] and h1['cross2'] == [True, True, 12, 700] and h1['re2'] == [12, 700, 4321, 40, 777, 700] and h1['re3'] == [12, 700, 4321, 40, 777],
+              f"6부 틈 ①(d): 건너기로 버들골 → 독뫼산성에 선 Lv.700 용사가 저장했다 불러오기를 되풀이해도 레벨 700 · 경지 40단 그대로(최고 레벨 기록도 700) {h1['cross1']} {h1['re1']} {h1['cross2']} {h1['re2']} {h1['re3']}")
+        await ctxH.close()
+
         # 6부 버들골(2026-11-29): 첫 땅(세계 11 · 91~95장 · 이야기 23개)을 「넣기」까지 — 수치는 설계서 [후보] 그대로(튜닝 아님). 건너기·사냥터·레이드·이야기·보상·연출이 막히지 않는지 본다
         #   ① 연출 열쇠(cutCheck 91~)와 연출 수 ② 이야기 23개가 단계·레벨 문에 안 막힘(진짜 보스·레이드 싸움) ③ 건너기·1단계 몬스터·잡몹 표(tkHas) ④ 레이드 셋 + 입문 레이드
         #   ⑤ 손님 영혼·싸리말·새벽 장닭·주막 일꾼 옷이 저장→불러오기에서 남음 ⑥ 5부 끝에서 끝없는 신화를 하던 옛 저장이 91장 첫 퀘스트로 이어짐 · 화면 캡처 6e-*.png

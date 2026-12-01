@@ -6073,7 +6073,9 @@ function mergeState(d){
   out.awaken = !!d.awaken;
   out.tb = {normal:+(d.tb && d.tb.normal) || 0, hell:+(d.tb && d.tb.hell) || 0, deep:+(d.tb && d.tb.deep) || 0};
   out.seenCut = Object.assign({}, d.seenCut || {});
-  out.level = Math.min(LV_CAP[out.world], out.level);
+  // 레벨 상한으로 깎기: 수미산 이상의 땅은 700(수미산 만렙)까지 그대로 둔다 — Lv.700 용사는 상한이 더 낮은 6부 땅(버들골 633·독뫼산성 666)으로 건너와도 레벨을 안 잃는데(doCross),
+  // 다시 접속할 때 그 땅 상한으로 깎으면 레벨이 633·666으로 내려가고 경지·레벨 문이 닫혔다(2026-12-01 고침). 그 위(700 넘는 값)는 예전처럼 잘라 낸다
+  out.level = Math.min(Math.max(LV_CAP[out.world], inSumiUp(out.world) ? SUMI_CAP : 0), out.level);
   if (!Array.isArray(out.quest.trials)) out.quest.trials = [];
   for (const k of ALL_SLOTS){   // 물의 신화 4단계: 칸 다섯(투구·어깨·신발은 예전 저장에 없으니 빈 칸), 장비 번호 28개(유물·영물 자리)
     const src = (d.gear && d.gear[k]) || {};
