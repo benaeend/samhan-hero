@@ -11,6 +11,9 @@
 - "saveas":"<글자>" 면 끝 저장을 save_<직업>_<OUT>_<글자>.json 으로 남긴다("from"과 함께 써도) — 9-3(레벨 문 수련)을 켠 채 이어 돌릴 때. "nolg":true 면 9-3 새 요소를 시뮬에서 끈다.
 - 이야기가 끝난 저장의 「문 없이 2시간 한계」(다음 땅 세기 정하기, 땅 표가 아직 없을 때의 임시 방법 — 2026-11-30 버들골 p6a): '{"from":"docs/patch-sea/sim/save_<직업>_p6a.json","stopQ":99999,"nosave":true,"over":{"gateOff":true,"FIELD_LATE.k":1}}' ind3 로 2시간 돌려 끝 단계를 보고
   e = CONT[11].e0 + r×(단계−1)(독뫼산성은 p6a 저장으로 같은 명령 — `… ,"over":{"gateOff":true}}' p6a` 의 e = CONT[12].e0 + r×(단계−1)). gateOff는 반드시 over 안에(바깥에 두면 안 먹음), FIELD_LATE.k 1은 이야기를 마친 땅의 끝없는 신화 잡몹 덜기(체력 1/5)를 꺼서 한계가 부풀지 않게.
+- 눈벌 끝 저장(p6c, 7부 출발점)의 「문 없이 2시간 한계」(2026-12-01, 7부 측정 D-2): 7부 땅이 아직 없어 세계 13에서 그대로 민다 — 시작 이름은 `p6b`(세계 13)를 쓰고 `from`에 p6c 저장을 준다
+  (`… '{"from":"docs/patch-sea/sim/save_<직업>_p6c.json","stopQ":99999,"nosave":true,"over":{"gateOff":true,"FIELD_LATE.k":1}}' p6b`). 한계 단계의 세기 = CONT[13].e0 + r×(단계−1).
+  장비를 바꾼 사본(`tools/make_newgrade_saves.py`)으로 잴 때는 최상위에 `"keepSp":true`를 더한다 — 신물(장비 번호 28~)을 낀 칸의 영물(24~27)을 시뮬의 「남는 장비 갈기」가 지우지 않게 숨겨 두어(깃든 짐승 효과를 지키고 갈아서 생기는 쇳가루도 없앰), 신물 한 벌의 능력치 몫만 보게 한다. 안 더하면 새 칸 셋의 영물이 갈려 짐승 효과를 잃은 값이 나온다.
 - 6부 세 땅은 반드시 `ind3 → p6a → p6b` 순서로 앞 땅 저장을 새로 만든 뒤 이어서 돌린다(여의주 바닥값은 땅마다 첫 이야기 퀘스트를 받을 때 들어오므로, 옛 저장에서 이어 출발하면 앞 땅 값이 안 들어올 수 있다). 처음 재는 판은 `"nosave":true`로 저장을 안 남기고, 값을 정한 판만 저장을 남긴다.
 - 빌드된 index.html 을 쓴다(먼저 python3 tools/build.py). 40시간에 실제 2~3분, 코어 하나.
 """
@@ -44,6 +47,12 @@ SIM = T.SIM.replace(ANCHOR,
 assert SIM != T.SIM
 # 이야기를 마친 순간(stopQ)에는 다음 땅으로 건너지 않고 저장한다(2026-11-30). 예전 저장(p6a·p6b)은 다음 땅이 아직 없어서 건너기가 막혀 「이야기 끝 · 아직 안 건넘」 모양으로 남았는데,
 # 6부 세 땅이 다 들어간 지금은 시뮬이 같은 2초 안에 바로 건너 버려서 「건넌 뒤」 모양(세계 +1, 1단계)으로 남는다 → 시험(건너기 카드·옛 저장)이 기대하는 예전 모양을 지키려고 막는다.
+# 7부 측정 D-2: opts.keepSp면 신물을 낀 칸의 영물을 「갈기」에서 숨긴다 — 쇼핑 묶음(2초마다)에 들어가기 직전에 영물 개수·짐승 표를 따로 두고 0으로, 다음 틱 맨 앞에서 되돌림(그 사이 게임 시간은 안 흐름)
+SHOP = "    if (t >= nextShop) {\n      nextShop = t + 2;"
+UPD = "    G.update(dt); G.addTime(dt * 1000);"
+assert SIM.count(SHOP) == 1 and SIM.count(UPD) == 1
+SIM = SIM.replace(SHOP, "    if (opts.keepSp && t >= nextShop && !G.__spStash) { const sp = G.S.spirit && G.S.spirit.pool; if (sp) { G.__spStash = {c:{}, p:{}}; for (const k of G.ALL_SLOTS) { if (G.S.equip[k] < 28) continue; const c = G.S.gear[k].count; G.__spStash.c[k] = c.slice(24, 28); G.__spStash.p[k] = sp[k].slice(); for (let z = 24; z < 28; z++) c[z] = 0; } } }\n" + SHOP)
+SIM = SIM.replace(UPD, "    if (G.__spStash) { const st = G.__spStash; G.__spStash = null; for (const k of Object.keys(st.c)) { const c = G.S.gear[k].count; for (let z = 0; z < 4; z++) c[24 + z] = st.c[k][z]; G.S.spirit.pool[k] = st.p[k]; } G.refreshStats(); }\n" + UPD)
 CROSS = "if (G.crossReady()) G.doCross();"
 assert CROSS in SIM
 SIM = SIM.replace(CROSS, "if (G.crossReady() && !(G.S.quest.main >= opts.stopQ && G.S.world + 1 > opts.seaW)) G.doCross();")

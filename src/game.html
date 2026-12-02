@@ -1811,11 +1811,11 @@ const GEAR = {
 const NEW_SLOTS = ['helm', 'shoulder', 'boots'], ALL_SLOTS = ['weapon', 'armor', 'helm', 'shoulder', 'boots'];
 /* ===== 7부 틀 ②-나(2026-12-01, 설계서 C-1): 새 장비 등급 「신물」 — 장비 번호 28~31(I~IV), 머리말 「귀향」(예: 신물 · 귀향 검 I) =====
    7부 땅(세계 14~, NEW_GRADE_W)이 아직 없어서 newGradeOpen()이 늘 거짓 → 드롭·올림 제작·5차 재련 계승·새 재료가 아무 데서도 안 열리고 지금 게임은 그대로.
-   시험은 __game.newGradeForce로 연다. 한 단계 배율 NEW_GRADE_STEP은 걸음 4(측정)에서 한 줄로 바꾼다 — 처음 값 ×1.35 [후보](유물·영물은 ×1.12, 전설까지는 ×1.35).
+   시험은 __game.newGradeForce로 연다. 한 단계 배율 NEW_GRADE_STEP은 걸음 4(측정 D-2)에서 ×1.5로 정했다 — 처음 후보는 ×1.35(유물·영물은 ×1.12, 전설까지는 ×1.35).
    깃든 짐승은 새 등급에 없다. 다만 「영물을 낌」을 S.equip >= 24로 읽는 곳은 28~31도 참이라, 그 칸에 영물이 남아 있는 동안은 짐승 효과가 이어진다(spBeast) */
 const GEAR_N = 32;   // 장비 번호: 0~19 일반~전설(소환·합성) · 20~23 유물 I~IV(4부 수문장·레이드·진에서만) · 24~27 영물(5부) · 28~31 신물(7부, 아직 안 나옴)
 const NEW_GRADE_W = 14, NEW_GRADE_I = 28;   // 7부 첫 땅(기다림개)의 세계 번호 · 신물 I의 장비 번호
-const NEW_GRADE_STEP = 1.35;   // 신물은 한 단계마다 ×1.35 [후보 — 걸음 4에서 한 줄로 바꿈]
+const NEW_GRADE_STEP = 1.5;   // 신물은 한 단계마다 ×1.5 (걸음 4 「측정 D-2」 — 신물 IV 한 벌 + 5차 계승이 벽 약 +7.8, 보물·조합을 더해 +8~9. 처음 후보 ×1.35는 +6.4라 모자람)
 const newGradeOpen = () => S.world >= NEW_GRADE_W || !!(window.__game && window.__game.newGradeForce);
 const isSpiritIt = i => i >= 24 && i < NEW_GRADE_I;   // 영물 장비 번호(깃든 짐승이 붙는 것) — 신물(28~)은 짐승이 없다
 const SLOT_PRE = {weapon:W_PRE, armor:A_PRE, helm:H_PRE, shoulder:H_PRE, boots:B_PRE};
