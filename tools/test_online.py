@@ -398,7 +398,12 @@ async def main():
             await B.wait_for_timeout(1500)
             lvB = await B.evaluate('() => window.__game.S.level')
             srvL = db("select save::json->>'level', save::json->>'saveBuild' from samhan_chars where name = '온라인용사'")
-            SB = int(re.search(r'const SAVE_BUILD = (\d+)', (ROOT / 'src' / 'game.html').read_text(encoding='utf-8')).group(1))   # 게임의 저장 판 번호(패치마다 오른다)
+            # 게임의 저장 판 번호(패치마다 오른다). 지금은 `const SAVE_BUILD = PART7_AFTER6 ? 7 : 6;` 꼴이라(6부를 먼저 낸 뒤 7부를 얹는 경우 대비)
+            # 숫자 하나만 찾던 예전 식이 못 찾고 멈췄다 — 두 꼴(숫자 하나 / PART7_AFTER6 식)을 모두 읽는다.
+            _gsrc = (ROOT / 'src' / 'game.html').read_text(encoding='utf-8')
+            _p7 = re.search(r'const PART7_AFTER6 = (true|false)', _gsrc)
+            _sb = re.search(r'const SAVE_BUILD = (?:PART7_AFTER6 \? (\d+) : (\d+)|(\d+))', _gsrc)
+            SB = int(_sb.group(3) or (_sb.group(1) if (_p7 and _p7.group(1) == 'true') else _sb.group(2)))
             check(lvB == 33 and srvL == [('33', str(SB))], f'옛 화면이 덮어쓴 기록은 불러오지 않고 내 기록을 다시 올린다 {lvB} {srvL}')
             # 사라진 탑 이정표 보상 되찾기(2026-11-12)
             await B.evaluate("async () => { const G = window.__game, S = G.S; S.tower.best = 160; delete S.av.own.w_phoenix; delete S.av.own.w_cloud; delete S.mount.own.unryong; G.saveLocal(); await G.pushOnline(); await G.enterChar(G.session.cid); }")
