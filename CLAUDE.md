@@ -475,8 +475,9 @@
 - 큰 기능·패치는 **먼저 계획을 세워 주인에게 승인받은 뒤** 구현한다.
   - 예외: 주인이 지켜보지 않는 예약 작업(예: 「물의 신화」 — `docs/patch-sea/HANDOFF.md`)은 그 인계서가 이미 승인된 계획이다. 묻느라 멈추지 말고 인계서대로 진행한다.
 - 누구에게 맡기나
-  - 대규모 패치 설계, 막힌(다른 모델이 못 푼) 버그 → `game-architect` (Fable)
-  - 일반 기능 설계, 밸런스 조정 계획, 일반 버그 원인 분석 → `game-designer` (Opus)
+  - 기능·그래픽·밸런스 설계, 버그 원인 분석 → `game-designer` (Opus, 노력 수준 높음) — **설계는 여기 먼저**
+  - Opus로 안 풀리는 버그, 며칠씩 걸리는 대규모 설계 → `game-architect` (Fable)
+  - 어려운 설계·분석은 바로 Fable로 넘기지 않고 Opus의 노력 수준을 먼저 높인다(`game-designer`는 `effort: high`, 더 어려우면 부를 때 `xhigh`).
   - 확정된 계획의 구현·수정·테스트 → `game-coder` (Sonnet)
   - 대사·스토리·패치 노트·아이템/기술 설명문 → `story-writer` (Opus — 중요한 이야기를 Haiku에 맡기지 않기로 주인이 정함)
 - `game-architect`(Fable)를 쓰기 전에는 주인에게 **한 줄로 먼저 알린다**(Fable은 주간 한도가 따로 있어 꼭 필요한 큰 작업에만).

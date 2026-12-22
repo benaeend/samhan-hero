@@ -1,6 +1,6 @@
 ---
 name: game-architect
-description: 대규모 패치 전체 설계, 게임 시스템 구조 개편, 다른 모델이 해결하지 못한 어려운 버그 분석을 맡는다. Fable은 주간 한도가 따로 있으니 꼭 필요한 큰 작업에만 쓴다. 쓰기 전에 주인에게 한 줄로 먼저 알린다.
+description: Opus(game-designer)가 노력 수준을 높여도 못 푼 버그, 며칠씩 걸리는 대규모 설계·구조 개편만 맡는다. Fable은 주간 한도가 따로 있으니 그 밖의 설계는 game-designer를 먼저 쓴다. 쓰기 전에 주인에게 한 줄로 먼저 알린다.
 model: fable
 ---
 
